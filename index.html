@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>משחק המשפחה</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{--bg:#0b1a3a;--bg2:#13285a;--gold:#f5c542;--gold2:#ffdf80;--ink:#f4f6ff;--mute:#a9b6dc;--ok:#3ccf7a;--bad:#ff6b6b;--card:#1a3270}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:radial-gradient(circle at 50% 0%,#1d3d86 0%,var(--bg) 60%);color:var(--ink);font-family:"Rubik","Assistant","Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  #app{min-height:100%;padding:16px;display:flex;flex-direction:column;align-items:center}
+  .center{text-align:center;margin:auto;max-width:900px;width:100%}
+  h1{font-size:clamp(28px,5vw,56px);margin:.2em 0;color:var(--gold)}
+  h2{font-size:clamp(22px,3.5vw,40px);margin:.3em 0}
+  h3{margin:.4em 0;color:var(--gold2)}
+  p{color:var(--mute);font-size:18px}
+  button{font:inherit;border:0;border-radius:16px;padding:14px 22px;font-size:20px;font-weight:700;cursor:pointer;background:var(--gold);color:#1b1b1b;box-shadow:0 4px 0 #b88d1c;transition:transform .05s}
+  button:active{transform:translateY(3px);box-shadow:0 1px 0 #b88d1c}
+  button.ghost{background:var(--card);color:var(--ink);box-shadow:0 4px 0 #0d1d47}
+  button:disabled{opacity:.45}
+  input,textarea{font:inherit;font-size:20px;width:100%;padding:14px;border-radius:14px;border:2px solid #2f4b93;background:#0e2152;color:var(--ink)}
+  .big-btns{display:grid;gap:14px;width:100%;max-width:420px;margin:20px auto}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+  .chip{background:var(--card);padding:10px 16px;border-radius:999px;font-size:20px}
+  .chip.ok{background:#1f6b45}
+  .chip.off{opacity:.45}
+  .timer{font-size:clamp(40px,7vw,90px);font-weight:800;color:var(--gold)}
+  .bar{height:10px;background:#0e2152;border-radius:9px;overflow:hidden;width:100%;max-width:700px;margin:8px auto}
+  .bar>i{display:block;height:100%;background:var(--gold);width:100%;transition:width .25s linear}
+  .stage{margin:10px auto;max-width:100%}
+  canvas.stage,img.stage{border-radius:18px;border:4px solid var(--gold);max-height:62vh;max-width:100%;background:#000}
+  .quote{font-size:clamp(28px,4.5vw,54px);background:var(--card);border-radius:22px;padding:30px;border:3px solid var(--gold);line-height:1.35}
+  .speaker{font-size:140px;animation:pulse 1s infinite}
+  @keyframes pulse{50%{transform:scale(1.12)}}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:520px;margin:12px auto}
+  .opts button{padding:22px 8px;font-size:22px;word-break:break-word}
+  .board{width:100%;max-width:760px;margin:10px auto}
+  .row{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:clamp(18px,2.6vw,28px)}
+  .row .nm{width:32%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .b{flex:1;background:#0e2152;border-radius:10px;height:34px;overflow:hidden}
+  .row .b i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));width:0;transition:width 1.2s ease}
+  .row .sc{width:90px;text-align:left;font-weight:800}
+  .res{list-style:none;padding:0;margin:10px auto;max-width:600px;font-size:24px}
+  .res b,.plus{direction:ltr;unicode-bidi:isolate}
+  .res li{background:var(--card);margin:6px 0;padding:10px 16px;border-radius:12px;display:flex;justify-content:space-between}
+  .rounds label{display:flex;gap:10px;align-items:center;background:var(--card);padding:10px 14px;border-radius:12px;margin:6px 0;font-size:20px;cursor:pointer}
+  .rounds input{width:22px;height:22px}
+  .lobby{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:100%;max-width:1100px;align-items:start}
+  @media (max-width:800px){.lobby{grid-template-columns:1fr}}
+  .card{background:rgba(26,50,112,.7);border-radius:22px;padding:20px}
+  #qr{background:#fff;padding:12px;border-radius:14px;display:inline-block}
+  .code{font-size:54px;letter-spacing:10px;font-weight:800;color:var(--gold)}
+  .small{font-size:15px;color:var(--mute);word-break:break-all}
+  .top{width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:16px;max-width:900px}
+  .huge{font-size:90px;margin:10px}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:30px 0}
+  .podium div{background:var(--card);border-radius:16px 16px 0 0;width:min(28vw,220px);padding:12px;text-align:center;font-size:clamp(16px,2.4vw,26px)}
+  .podium .p1{height:260px;background:linear-gradient(#f5c542,#b88d1c);color:#1b1b1b}
+  .podium .p2{height:190px}
+  .podium .p3{height:140px}
+  .drawwrap{position:relative;width:100%;max-width:420px;margin:auto}
+  .drawwrap canvas{width:100%;background:#fff;border-radius:14px;touch-action:none;display:block}
+  .colors{display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap}
+  .colors span{width:36px;height:36px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+  .colors span.sel{border-color:var(--gold)}
+  .preview{max-width:100%;max-height:45vh;border-radius:14px;margin:10px auto;display:block}
+  .flex{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ===================== helpers ===================== */
+const $ = (s, el = document) => el.querySelector(s);
+const app = $('#app');
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) {
+    if (k == null || k === false) continue;
+    e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return e;
+}
+const show = (...n) => app.replaceChildren(...n);
+const PREFIX = 'mishpacha-game-v1-';
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const uid = () => Math.random().toString(36).slice(2, 10);
+const lerp = (a, b, t) => a + (b - a) * t;
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+async function keepAwake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+/* ===================== rounds ===================== */
+const ROUNDS = {
+  selfie: { title: 'המכבים 📸', desc: 'סלפי זוגי שהופך לדמויות מחנוכה ומהמגילה', kind: 'photo', capture: 'user', seconds: 60, guessSec: 20,
+    prompts: ['סלפי זוגי! צלמו את שניכם יחד, קרוב למצלמה', 'סלפי זוגי עם הפרצוף הכי מצחיק שלכם', 'סלפי זוגי עם הבעה של "נס גדול היה פה!"'] },
+  voice: { title: 'מי אמר? 🎤', desc: 'עונים בקול, והקול משתנה לגמרי', kind: 'audio', seconds: 60, guessSec: 20,
+    prompts: ['מה האוכל שאתם הכי אוהבים לאכול?', 'לאן הייתם נוסעים מחר אם הייתה לכם חופשה חינם?', 'מה רציתם להיות כשהייתם קטנים?', 'מה הדבר הראשון שאתם עושים בבוקר?', 'מה המאכל הכי טעים בחנוכה, ולמה?', 'מה הדבר שהכי מעצבן אתכם בפקקים?'] },
+  text: { title: 'מי כתב? ✍️', desc: 'עונים בכתב, וכולם מנחשים מי כתב', kind: 'text', seconds: 60, guessSec: 15,
+    prompts: ['מה הדבר הכי מצחיק שקרה לכם השנה?', 'מה הזיכרון הכי טוב שלכם מהילדות?', 'מה המתנה הכי מוזרה שקיבלתם?', 'על מה אתם לא מסוגלים לוותר?', 'איזו פדיחה קטנה קרתה לכם לאחרונה?', 'איזה משפט אתם אומרים הכי הרבה?'] },
+  object: { title: 'מה זה? 🔍', desc: 'מצלמים חפץ מקרוב, והתמונה נחשפת לאט', kind: 'photo', capture: 'environment', seconds: 45, guessSec: 20,
+    prompts: ['צלמו מקרוב מאוד חפץ שיש לכם עכשיו בכיס או בתיק', 'צלמו מקרוב משהו שאתם מחזיקים או לובשים', 'צלמו מקרוב משהו מהשולחן שלידכם'] },
+  draw: { title: 'הצייר 🎨', desc: 'מציירים באצבע על הטלפון', kind: 'draw', seconds: 75, guessSec: 15,
+    prompts: ['ציירו את עצמכם', 'ציירו את המאכל האהוב עליכם', 'ציירו את הבית שלכם', 'ציירו את החיה שהכי דומה לכם', 'ציירו את הרכב שלכם'] },
+  likely: { title: 'מי הכי סביר ש... 🤔', desc: 'הצבעה, ומי שהצביע כמו הרוב מקבל נקודות', kind: 'vote', guessSec: 15,
+    prompts: ['...יאחרו לשמחה משפחתית', '...ישכחו את הטלפון באוטו', '...יאכלו הכי הרבה סופגניות', '...יירדמו ראשונים בערב המשפחתי', '...יספרו את הבדיחה הכי גרועה', '...יגיעו עם הכי הרבה תיקים', '...יזכרו את כל ימי ההולדת במשפחה', '...ינצחו במשחק הזה'] }
+};
+const ROUND_ORDER = ['selfie', 'voice', 'text', 'object', 'draw', 'likely'];
+const COSTUMES = [
+  { label: 'המכבים', icons: ['👑', '⚔️', '🛡️', '🕎'] },
+  { label: 'בית חשמונאי', icons: ['🔥', '🛡️', '⚔️', '🫒'] },
+  { label: 'חצר אחשוורוש', icons: ['👑', '📜', '🎭', '🎉'] },
+  { label: 'גיבורי המגילה', icons: ['🐎', '📜', '👑', '🎺'] }
+];
+const TINTS = [[1.15, 0.95, 0.55], [0.6, 0.8, 1.25], [1.1, 0.7, 1.05], [0.7, 1.1, 0.8]];
+
+
+function showHome() {
+  show(h('div', { class: 'center' },
+    h('div', { class: 'huge' }, '🕎'),
+    h('h1', {}, 'משחק המשפחה'),
+    h('p', {}, 'מסך אחד גדול (טלוויזיה או מחשב), וכל זוג משחק מהטלפון שלו'),
+    h('div', { class: 'big-btns' },
+      h('button', { onclick: () => startHost() }, '📺 פתחו מסך ראשי'),
+      h('button', { class: 'ghost', onclick: askCode }, '📱 הצטרפות עם קוד')
+    )
+  ));
+}
+function askCode() {
+  const inp = h('input', { inputmode: 'numeric', placeholder: 'קוד המשחק (4 ספרות)', maxlength: 4 });
+  show(h('div', { class: 'center' }, h('h2', {}, 'מה הקוד שעל המסך?'),
+    h('div', { class: 'big-btns' }, inp, h('button', { onclick: () => { const c = inp.value.replace(/\D/g, ''); if (c.length === 4) { history.replaceState(null, '', '?join=' + c); startPlayer(c); } } }, 'המשך'))));
+  inp.focus();
+}
+
+/* ======================================================
+   HOST
+   ====================================================== */
+const H = { peer: null, code: null, teams: new Map(), order: [], plan: [], ri: -1, phase: 'lobby', subs: new Map(), items: [], ii: -1,
+  guesses: new Map(), timer: null, raf: null, actx: null, lastMsg: null, deadline: 0, view: null, round: null, auto: null };
+
+function startHost(reuseCode) {
+  keepAwake();
+  if (!reuseCode) show(h('div', { class: 'center' }, h('h2', {}, 'מכין את המשחק...')));
+  if (typeof Peer === 'undefined') return hostError('no-lib');
+  H.code = reuseCode || String(Math.floor(1000 + Math.random() * 9000));
+  let peer;
+  try { peer = new Peer(PREFIX + H.code); } catch (e) { return hostError(e); }
+  H.peer = peer;
+  if (!reuseCode) setTimeout(() => { if (H.peer === peer && !peer.open && !H.everOpen) hostError('timeout'); }, 12000);
+  peer.on('open', () => { H.everOpen = true; if (!reuseCode) { H.view = viewLobby; H.view(); } });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') {
+      peer.destroy();
+      // keep the same code once the game has started; the server frees the old id within seconds
+      if (H.everOpen) setTimeout(() => startHost(H.code), 3000); else startHost();
+    } else if (!H.everOpen && ['network', 'server-error', 'socket-error'].includes(e.type)) hostError(e);
+    else if (['network', 'server-error', 'socket-error', 'disconnected'].includes(e.type)) hostReconnect();
+  });
+  peer.on('disconnected', hostReconnect);
+  peer.on('connection', conn => {
+    conn.on('data', m => { try { hostOnData(conn, m); } catch (err) { console.error(err); } });
+    conn.on('close', () => { for (const t of H.teams.values()) if (t.conn === conn) { t.online = false; t.conn = null; } refresh(); });
+  });
+}
+function hostReconnect() {
+  clearTimeout(H.rc);
+  H.rc = setTimeout(() => {
+    if (!H.peer) return;
+    if (H.peer.destroyed) startHost(H.code);
+    else if (H.peer.disconnected) { try { H.peer.reconnect(); } catch { startHost(H.code); } }
+  }, 1500);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && H.everOpen && H.peer && (H.peer.disconnected || H.peer.destroyed)) hostReconnect(); });
+function hostError(e) {
+  const local = location.protocol === 'file:' || !/^https?:$/.test(location.protocol);
+  show(h('div', { class: 'center' }, h('h2', {}, 'אין חיבור לשרת המשחק 😕'),
+    h('p', {}, local ? 'נראה שהקובץ נפתח ישירות מהמכשיר או מתצוגה מקדימה. המשחק עובד רק כשהוא פתוח מאתר אינטרנט (למשל אחרי העלאה ל-Netlify Drop).' : 'בדקו שיש אינטרנט ונסו שוב.'),
+    h('p', { class: 'small' }, '(' + (e && e.type || e) + ')'),
+    h('button', { onclick: () => location.reload() }, 'נסו שוב')));
+}
+const teamByConn = c => [...H.teams.values()].find(t => t.conn === c);
+const onlineTeams = () => H.order.map(id => H.teams.get(id)).filter(t => t.online);
+function send(t, msg) { if (t && t.conn && t.conn.open) { try { t.conn.send(msg); } catch (e) { console.warn(e); } } }
+function personalize(msg, t) {
+  const m = { ...msg };
+  if (m._deadline) { m.sec = Math.max(0, (m._deadline - Date.now()) / 1000); delete m._deadline; }
+  if (m.t === 'task' && H.subs.has(t.id)) return { t: 'wait', text: 'נשלח! ✔ מחכים לשאר הזוגות' };
+  if (m.t === 'guess') {
+    if (H.guesses.has(t.id)) return { t: 'wait', text: 'עניתם! ✔ מחכים לשאר' };
+    m.mine = m.owner === t.id; delete m.owner;
+    m.options = m.options.filter(o => o.id !== t.id);
+  }
+  if (m.t === 'vote' && H.votes && H.votes.has(t.id)) return { t: 'wait', text: 'הצבעתם! ✔ מחכים לשאר' };
+  return m;
+}
+function broadcast(msg) { H.lastMsg = msg; for (const t of H.teams.values()) send(t, personalize(msg, t)); }
+function refresh() {
+  if (H.phase === 'lobby' || H.phase === 'task') H.view && H.view();
+  updateCounts();
+}
+
+function hostOnData(conn, m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'hello') {
+    let t = m.teamId && H.teams.get(m.teamId);
+    if (!t) {
+      t = { id: uid(), name: String(m.name || 'זוג').trim().slice(0, 24) || 'זוג', score: 0 };
+      H.teams.set(t.id, t); H.order.push(t.id);
+    }
+    t.conn = conn; t.online = true;
+    send(t, { t: 'welcome', teamId: t.id, name: t.name });
+    send(t, H.lastMsg ? personalize(H.lastMsg, t) : { t: 'wait', text: 'אתם בפנים! 🎉 מחכים שכולם יצטרפו...' });
+    refresh(); return;
+  }
+  const t = teamByConn(conn); if (!t) return;
+  if (m.t === 'submit' && H.phase === 'task' && !H.subs.has(t.id)) {
+    const sub = { owner: t.id, kind: m.kind, data: m.data, mime: m.mime };
+    if (m.kind === 'audio') {
+      sub.ready = H.actx.decodeAudioData(toArrayBuffer(m.data)).then(b => { sub.buffer = b; }).catch(e => { console.warn('decode', e); sub.failed = true; });
+    } else if (m.kind === 'photo' || m.kind === 'draw') {
+      sub.img = new Image();
+      sub.ready = new Promise(res => { sub.img.onload = res; sub.img.onerror = () => { sub.failed = true; res(); }; });
+      sub.img.src = String(m.data).startsWith('data:image/') ? m.data : '';
+    } else { sub.text = String(m.data || '').slice(0, 160); sub.ready = Promise.resolve(); }
+    H.subs.set(t.id, sub);
+    send(t, { t: 'wait', text: 'נשלח! ✔ מחכים לשאר הזוגות' });
+    refresh(); return;
+  }
+  if (m.t === 'guess' && H.phase === 'guess') {
+    const it = H.items[H.ii];
+    if (t.id !== it.owner && !H.guesses.has(t.id)) {
+      H.guesses.set(t.id, { pick: m.pick, at: Date.now() });
+      send(t, { t: 'wait', text: 'עניתם! ✔ מחכים לשאר' });
+      updateCounts();
+    }
+    return;
+  }
+  if (m.t === 'vote' && H.phase === 'vote' && !H.votes.has(t.id) && H.teams.has(m.pick)) {
+    H.votes.set(t.id, m.pick);
+    send(t, { t: 'wait', text: 'הצבעתם! ✔ מחכים לשאר' });
+    updateCounts();
+  }
+}
+function toArrayBuffer(d) {
+  if (d instanceof ArrayBuffer) return d.slice(0);
+  if (ArrayBuffer.isView(d)) return d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
+  return new ArrayBuffer(0);
+}
+
+/* ---------- timers ---------- */
+function startTick(fn) {
+  clearInterval(H.timer);
+  H.timer = setInterval(() => { updateTimer(); fn(); }, 250);
+  updateTimer();
+}
+function stopTick() { clearInterval(H.timer); H.timer = null; cancelAnimationFrame(H.raf); clearTimeout(H.auto); }
+function updateTimer() {
+  const left = Math.max(0, H.deadline - Date.now());
+  const el = $('#timer'); if (el) el.textContent = Math.ceil(left / 1000);
+  const bar = $('#tbar'); if (bar && H.total) bar.style.width = (100 * left / H.total) + '%';
+}
+function timerEls() { return [h('div', { class: 'timer', id: 'timer' }, ''), h('div', { class: 'bar' }, h('i', { id: 'tbar' }))]; }
+function updateCounts() {
+  const el = $('#answered'); if (!el) return;
+  if (H.phase === 'guess') { const it = H.items[H.ii]; el.textContent = `ענו ${H.guesses.size} מתוך ${onlineTeams().filter(t => t.id !== it.owner).length}`; }
+  if (H.phase === 'vote') el.textContent = `הצביעו ${H.votes.size} מתוך ${onlineTeams().length}`;
+}
+function topBar() {
+  const r = H.round ? `סיבוב ${H.ri + 1} מתוך ${H.plan.length}` : '';
+  return h('div', { class: 'top' }, h('span', {}, r), h('span', {}, 'קוד: ' + H.code));
+}
+
+/* ---------- lobby ---------- */
+function viewLobby() {
+  const url = location.origin + location.pathname + '?join=' + H.code;
+  const qr = h('div', { id: 'qr' });
+  const checks = ROUND_ORDER.map(k => h('label', {}, h('input', { type: 'checkbox', value: k, checked: !H.planPick || H.planPick.includes(k), onchange: savePick }),
+    h('span', {}, h('b', {}, ROUNDS[k].title), ' — ', ROUNDS[k].desc)));
+  const teams = H.order.map(id => H.teams.get(id));
+  show(h('div', { class: 'center', style: 'max-width:1100px' },
+    h('h1', {}, '🕎 משחק המשפחה'),
+    h('div', { class: 'lobby' },
+      h('div', { class: 'card' }, h('h3', {}, 'סרקו כדי להצטרף'),
+        location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' ? h('p', { style: 'color:#ff9b9b' }, '⚠️ המסך הזה לא פתוח מאתר אינטרנט, ולכן הברקוד לא יעבוד בטלפונים. העלו את הקובץ ל-Netlify Drop ופתחו משם.') : null,
+        qr,
+        h('div', { class: 'code' }, H.code), h('div', { class: 'small' }, url),
+        h('h3', {}, `הצטרפו (${teams.length})`),
+        h('div', { class: 'chips' }, teams.length ? teams.map(t => h('span', { class: 'chip' + (t.online ? '' : ' off') }, t.name)) : h('p', {}, 'מחכים לזוג הראשון...'))),
+      h('div', { class: 'card rounds' }, h('h3', {}, 'אילו סיבובים לשחק?'), checks,
+        h('div', { style: 'margin-top:16px' }, h('button', { onclick: startGame, disabled: teams.length < 2 }, teams.length < 2 ? 'צריך לפחות 2 זוגות' : 'יאללה, מתחילים! ▶')))
+    )));
+  try { new QRCode(qr, { text: url, width: 220, height: 220 }); } catch { qr.textContent = url; }
+}
+function savePick() { H.planPick = [...document.querySelectorAll('.rounds input:checked')].map(i => i.value); }
+function startGame() {
+  savePick();
+  H.plan = H.planPick && H.planPick.length ? H.planPick : ROUND_ORDER;
+  try { H.actx = new (window.AudioContext || window.webkitAudioContext)(); H.actx.resume(); } catch {}
+  H.ri = -1; nextRound();
+}
+
+/* ---------- round: task ---------- */
+function nextRound() {
+  stopTick();
+  H.ri++;
+  if (H.ri >= H.plan.length) return finalScreen();
+  const key = H.plan[H.ri], R = ROUNDS[key];
+  H.round = { key, R, prompt: pick(R.prompts), costume: pick(COSTUMES) };
+  // intro
+  H.phase = 'intro';
+  broadcast({ t: 'wait', text: 'מתכוננים לסיבוב: ' + R.title });
+  show(h('div', { class: 'center' }, topBar(), h('div', { class: 'huge' }, R.title.split(' ').pop()), h('h1', {}, R.title), h('h2', {}, R.desc),
+    h('button', { onclick: () => R.kind === 'vote' ? startVoteRound() : startTask() }, 'התחילו ▶')));
+}
+function startTask() {
+  const R = H.round.R;
+  H.subs = new Map(); H.phase = 'task';
+  H.total = R.seconds * 1000; H.deadline = Date.now() + H.total;
+  broadcast({ t: 'task', kind: R.kind, capture: R.capture, prompt: H.round.prompt, title: R.title, _deadline: H.deadline });
+  H.view = viewTask; H.view();
+  startTick(() => {
+    const on = onlineTeams();
+    if (Date.now() >= H.deadline || (on.length && on.every(t => H.subs.has(t.id)))) endTask();
+  });
+}
+function viewTask() {
+  show(h('div', { class: 'center' }, topBar(), h('h1', {}, H.round.R.title), h('div', { class: 'quote' }, H.round.prompt), ...timerEls(),
+    h('div', { class: 'chips' }, H.order.map(id => H.teams.get(id)).map(t => h('span', { class: 'chip' + (H.subs.has(t.id) ? ' ok' : '') + (t.online ? '' : ' off') }, (H.subs.has(t.id) ? '✔ ' : '⏳ ') + t.name))),
+    h('button', { class: 'ghost', onclick: endTask }, 'מספיק, עוברים לניחושים ←')));
+  updateTimer();
+}
+async function endTask() {
+  if (H.phase !== 'task') return;
+  stopTick(); H.phase = 'processing';
+  broadcast({ t: 'wait', text: 'המסך מערבב ומעוות... 🌀 תסתכלו על המסך' });
+  show(h('div', { class: 'center' }, h('div', { class: 'huge speaker' }, '🌀'), h('h2', {}, 'מערבב ומעוות את כל התשובות...')));
+  const subs = [...H.subs.values()];
+  await Promise.all(subs.map(s => s.ready));
+  await new Promise(r => setTimeout(r, 1200));
+  H.items = shuffle(subs.filter(s => !s.failed && (s.kind !== 'text' || s.text)).map(s => ({
+    ...s, effect: pick(['deep', 'chipmunk', 'robot']), tint: pick(TINTS), icons: shuffle(H.round.costume.icons)
+  })));
+  if (!H.items.length) {
+    show(h('div', { class: 'center' }, h('h2', {}, 'לא התקבלו תשובות בסיבוב הזה 🤷'), h('button', { onclick: showBoard }, 'לטבלה ←')));
+    return;
+  }
+  H.ii = -1; nextItem();
+}
+
+/* ---------- guessing ---------- */
+function nextItem() {
+  stopTick();
+  H.ii++;
+  if (H.ii >= H.items.length) return showBoard();
+  const it = H.items[H.ii];
+  H.guesses = new Map(); H.phase = 'guess';
+  H.total = H.round.R.guessSec * 1000; H.itemStart = Date.now(); H.deadline = H.itemStart + H.total;
+  broadcast({ t: 'guess', owner: it.owner, title: `${H.round.R.title} — ${H.ii + 1}/${H.items.length}`,
+    options: H.order.map(id => ({ id, name: H.teams.get(id).name })), _deadline: H.deadline });
+  viewItem(it);
+  startTick(() => {
+    const need = onlineTeams().filter(t => t.id !== it.owner);
+    if (Date.now() >= H.deadline || (need.length && need.every(t => H.guesses.has(t.id)))) revealItem();
+  });
+}
+function viewItem(it) {
+  let stage;
+  if (it.kind === 'text') stage = h('div', { class: 'quote' }, '"' + it.text + '"');
+  else if (it.kind === 'audio') {
+    stage = h('div', {}, h('div', { class: 'speaker' }, '🔊'), h('button', { class: 'ghost', onclick: () => playVoice(it.buffer, it.effect) }, '🔁 השמיעו שוב'));
+  } else if (it.kind === 'draw') stage = h('img', { class: 'stage', src: it.data, style: 'background:#fff' });
+  else stage = h('canvas', { class: 'stage', id: 'cv' });
+  const caption = it.kind === 'photo' && H.round.key === 'selfie' ? 'מי מסתתר מאחורי ' + H.round.costume.label + '?' : 'של מי זה?';
+  show(h('div', { class: 'center' }, topBar(), h('h2', {}, `${caption} (${H.ii + 1}/${H.items.length})`), stage, ...timerEls(), h('p', { id: 'answered' }, '')));
+  updateCounts(); updateTimer();
+  if (it.kind === 'audio') playVoice(it.buffer, it.effect);
+  if (it.kind === 'photo') {
+    const cv = $('#cv');
+    const draw = H.round.key === 'selfie' ? drawCostume : drawZoom;
+    const loop = () => {
+      const t = Math.min(1, (Date.now() - H.itemStart) / H.total);
+      draw(cv, it, t);
+      if (H.phase === 'guess') H.raf = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+}
+function fitSize(img, maxW = 720, maxH = 560) {
+  const s = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1.5);
+  return [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s)];
+}
+const small = document.createElement('canvas');
+function drawCostume(cv, it, t) {
+  const img = it.img; const [W, Hh] = fitSize(img);
+  if (cv.width !== W) { cv.width = W; cv.height = Hh; }
+  const ctx = cv.getContext('2d');
+  const cells = Math.round(lerp(10, 46, t * t));
+  const sw = cells, sh = Math.max(1, Math.round(cells * Hh / W));
+  small.width = sw; small.height = sh;
+  const sctx = small.getContext('2d', { willReadFrequently: true });
+  sctx.drawImage(img, 0, 0, sw, sh);
+  const d = sctx.getImageData(0, 0, sw, sh), p = d.data, [tr, tg, tb] = it.tint, lv = 64;
+  for (let i = 0; i < p.length; i += 4) {
+    const g = (p[i] + p[i + 1] + p[i + 2]) / 3;
+    p[i] = Math.min(255, Math.round(g * tr / lv) * lv);
+    p[i + 1] = Math.min(255, Math.round(g * tg / lv) * lv);
+    p[i + 2] = Math.min(255, Math.round(g * tb / lv) * lv);
+  }
+  sctx.putImageData(d, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(small, 0, 0, W, Hh);
+  // costume overlays
+  const ic = it.icons, f = Math.round(W * 0.2);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `${f * 1.3}px serif`; ctx.fillText(ic[0], W / 2, Hh * 0.1);
+  ctx.font = `${f}px serif`;
+  ctx.fillText(ic[1], f * 0.65, Hh - f * 0.65);
+  ctx.fillText(ic[2], W - f * 0.65, Hh - f * 0.65);
+  ctx.font = `${f * 0.7}px serif`;
+  ctx.fillText(ic[3], f * 0.5, f * 0.5); ctx.fillText(ic[3], W - f * 0.5, f * 0.5);
+}
+function drawZoom(cv, it, t) {
+  const img = it.img; const [W, Hh] = fitSize(img);
+  if (cv.width !== W) { cv.width = W; cv.height = Hh; }
+  const ctx = cv.getContext('2d');
+  const z = lerp(7, 1.5, t);
+  const cw = img.naturalWidth / z, ch = img.naturalHeight / z;
+  const cx = (img.naturalWidth - cw) / 2, cy = (img.naturalHeight - ch) / 2;
+  ctx.filter = `blur(${lerp(7, 1, t).toFixed(1)}px)`;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(img, cx, cy, cw, ch, 0, 0, W, Hh);
+  ctx.filter = 'none';
+}
+let currentVoice = null;
+function playVoice(buf, effect) {
+  if (!buf || !H.actx) return;
+  try { currentVoice && currentVoice.stop(); } catch {}
+  const ctx = H.actx; ctx.resume();
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const out = ctx.createGain(); out.gain.value = 1.4; out.connect(ctx.destination);
+  if (effect === 'deep') { src.playbackRate.value = 0.7; src.connect(out); }
+  else if (effect === 'chipmunk') { src.playbackRate.value = 1.6; src.connect(out); }
+  else if (effect === 'robot') {
+    src.playbackRate.value = 0.92;
+    const ring = ctx.createGain(); ring.gain.value = 0;
+    const osc = ctx.createOscillator(); osc.frequency.value = 55; osc.connect(ring.gain); osc.start();
+    src.connect(ring); ring.connect(out);
+    src.onended = () => { try { osc.stop(); } catch {} };
+  } else src.connect(out);
+  src.start(); currentVoice = src;
+}
+function revealItem() {
+  if (H.phase !== 'guess') return;
+  stopTick(); H.phase = 'reveal';
+  const it = H.items[H.ii], owner = H.teams.get(it.owner);
+  const rows = [];
+  let wrong = 0;
+  for (const t of onlineTeams()) {
+    if (t.id === it.owner) continue;
+    const g = H.guesses.get(t.id);
+    if (!g) { send(t, { t: 'result', ok: false, missed: true, answer: owner.name, total: t.score }); continue; }
+    const ok = g.pick === it.owner;
+    const pts = ok ? Math.round(300 + 700 * Math.max(0, 1 - (g.at - H.itemStart) / H.total)) : 0;
+    if (!ok) wrong++;
+    t.score += pts;
+    rows.push({ t, ok, pts, at: g.at });
+    send(t, { t: 'result', ok, pts, answer: owner.name, total: t.score });
+  }
+  const bonus = wrong * 150; owner.score += bonus;
+  send(owner, { t: 'result', mine: true, pts: bonus, wrong, total: owner.score });
+  H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀' };
+  rows.sort((a, b) => (b.ok - a.ok) || (a.at - b.at));
+  let original;
+  if (it.kind === 'photo') original = h('img', { class: 'stage', src: it.data, style: 'max-height:42vh' });
+  else if (it.kind === 'draw') original = h('img', { class: 'stage', src: it.data, style: 'max-height:42vh;background:#fff' });
+  else if (it.kind === 'text') original = h('div', { class: 'quote', style: 'font-size:28px;padding:16px' }, '"' + it.text + '"');
+  else { original = h('button', { class: 'ghost', onclick: () => playVoice(it.buffer, 'none') }, '🔊 הקול האמיתי'); setTimeout(() => playVoice(it.buffer, 'none'), 300); }
+  const last = H.ii + 1 >= H.items.length;
+  show(h('div', { class: 'center' }, topBar(), h('h2', {}, 'זה היה...'), h('h1', {}, owner.name + '!'), original,
+    h('ul', { class: 'res' },
+      rows.map(r => h('li', {}, h('span', {}, (r.ok ? '✅ ' : '❌ ') + r.t.name), h('b', {}, r.ok ? '+' + r.pts : '0'))),
+      bonus ? h('li', {}, h('span', {}, `🕵️ ${owner.name} — ${wrong} לא זיהו אותם`), h('b', {}, '+' + bonus)) : null),
+    h('button', { onclick: nextItem }, last ? 'לטבלת הניקוד ←' : 'הבא ←')));
+  H.auto = setTimeout(() => { if (H.phase === 'reveal') nextItem(); }, it.kind === 'audio' ? 11000 : 8000);
+}
+
+/* ---------- vote round ---------- */
+function startVoteRound() { H.voteQs = shuffle(H.round.R.prompts).slice(0, 3); H.vi = -1; nextVote(); }
+function nextVote() {
+  stopTick();
+  H.vi++;
+  if (H.vi >= H.voteQs.length) return showBoard();
+  const q = 'מי הכי סביר ש' + H.voteQs[H.vi].replace(/^\.\.\./, '');
+  H.votes = new Map(); H.phase = 'vote'; H.voteQ = q;
+  H.total = H.round.R.guessSec * 1000; H.deadline = Date.now() + H.total;
+  broadcast({ t: 'vote', q, options: H.order.map(id => ({ id, name: H.teams.get(id).name })), _deadline: H.deadline });
+  show(h('div', { class: 'center' }, topBar(), h('h1', {}, H.round.R.title), h('div', { class: 'quote' }, q + '?'), ...timerEls(), h('p', { id: 'answered' }, '')));
+  updateCounts(); updateTimer();
+  startTick(() => {
+    const on = onlineTeams();
+    if (Date.now() >= H.deadline || (on.length && on.every(t => H.votes.has(t.id)))) revealVote();
+  });
+}
+function revealVote() {
+  if (H.phase !== 'vote') return;
+  stopTick(); H.phase = 'reveal';
+  const counts = new Map();
+  for (const p of H.votes.values()) counts.set(p, (counts.get(p) || 0) + 1);
+  const max = Math.max(0, ...counts.values());
+  const winners = [...counts.entries()].filter(([, c]) => c === max && max > 0).map(([id]) => id);
+  for (const [tid, p] of H.votes) {
+    const t = H.teams.get(tid); const ok = winners.includes(p);
+    if (ok) t.score += 500;
+    send(t, { t: 'result', ok, pts: ok ? 500 : 0, answer: winners.map(id => H.teams.get(id).name).join(' / '), total: t.score, vote: true });
+  }
+  H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀' };
+  const sorted = H.order.map(id => [id, counts.get(id) || 0]).filter(([, c]) => c).sort((a, b) => b[1] - a[1]);
+  const board = h('div', { class: 'board' }, sorted.map(([id, c]) => h('div', { class: 'row' }, h('span', { class: 'nm' }, H.teams.get(id).name),
+    h('span', { class: 'b' }, h('i', { 'data-w': (100 * c / max) + '%' })), h('span', { class: 'sc' }, c + ' 🗳️'))));
+  show(h('div', { class: 'center' }, topBar(), h('h2', {}, H.voteQ + '?'), h('h1', {}, winners.length ? winners.map(id => H.teams.get(id).name).join(' / ') + '!' : 'אף אחד לא הצביע 🤷'),
+    board, h('p', {}, 'מי שהצביע כמו הרוב קיבל 500 נקודות'), h('button', { onclick: nextVote }, 'הבא ←')));
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.b i').forEach(i => i.style.width = i.dataset.w)));
+  H.auto = setTimeout(() => { if (H.phase === 'reveal') nextVote(); }, 8000);
+}
+
+/* ---------- scoreboard & final ---------- */
+function ranked() { return H.order.map(id => H.teams.get(id)).sort((a, b) => b.score - a.score); }
+function showBoard() {
+  stopTick(); H.phase = 'board';
+  const list = ranked(), max = Math.max(1, ...list.map(t => t.score));
+  H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀 טבלת הניקוד' };
+  list.forEach((t, i) => send(t, { t: 'wait', text: `אתם במקום ${i + 1} עם ${t.score} נקודות`, big: i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '💪' }));
+  const last = H.ri + 1 >= H.plan.length;
+  show(h('div', { class: 'center' }, topBar(), h('h1', {}, '🏆 טבלת הניקוד'),
+    h('div', { class: 'board' }, list.map((t, i) => h('div', { class: 'row' }, h('span', { class: 'nm' }, (i + 1) + '. ' + t.name),
+      h('span', { class: 'b' }, h('i', { 'data-w': (100 * t.score / max) + '%' })), h('span', { class: 'sc' }, t.score)))),
+    h('button', { onclick: nextRound }, last ? 'לתוצאות הסופיות 🏁' : 'לסיבוב הבא ▶')));
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.b i').forEach(i => i.style.width = i.dataset.w)));
+}
+function finalScreen() {
+  stopTick(); H.phase = 'end';
+  const list = ranked();
+  list.forEach((t, i) => send(t, { t: 'end', rank: i + 1, total: t.score, winner: list[0].name }));
+  H.lastMsg = { t: 'wait', text: 'המשחק נגמר! 🎉 המנצחים: ' + list[0].name };
+  const pod = (t, cls, medal) => t ? h('div', { class: cls }, h('div', { style: 'font-size:48px' }, medal), h('b', {}, t.name), h('div', {}, t.score)) : h('div', { style: 'visibility:hidden' });
+  show(h('div', { class: 'center' }, h('div', { class: 'huge' }, '🎉🕎🎉'), h('h1', {}, 'המנצחים: ' + list[0].name + '!'),
+    h('div', { class: 'podium' }, pod(list[1], 'p2', '🥈'), pod(list[0], 'p1', '🥇'), pod(list[2], 'p3', '🥉')),
+    h('div', { class: 'board' }, list.slice(3).map((t, i) => h('div', { class: 'row' }, h('span', { class: 'nm' }, (i + 4) + '. ' + t.name), h('span', { class: 'sc' }, t.score)))),
+    h('div', { class: 'flex' },
+      h('button', { onclick: () => { for (const t of H.teams.values()) t.score = 0; H.round = null; H.lastMsg = null; broadcast({ t: 'wait', text: 'משחק חדש! מחכים לפתיחה...' }); H.phase = 'lobby'; H.view = viewLobby; H.view(); } }, 'משחק חדש 🔄'))));
+}
+
+/* ======================================================
+   PLAYER
+   ====================================================== */
+const P = { peer: null, conn: null, code: null, teamId: null, name: null, tick: null, retry: null, rec: null };
+function startPlayer(code) {
+  P.code = code; keepAwake();
+  const saved = store.get(PREFIX + 'p' + code);
+  if (saved && saved.teamId) { P.teamId = saved.teamId; P.name = saved.name; connectPlayer(); }
+  else showJoin();
+}
+function showJoin() {
+  const inp = h('input', { placeholder: 'למשל: יוסי ומירי', maxlength: 24 });
+  const go = () => { const n = inp.value.trim(); if (!n) return inp.focus(); P.name = n; connectPlayer(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  show(h('div', { class: 'center' }, h('div', { class: 'huge' }, '🕎'), h('h1', {}, 'משחק המשפחה'), h('h2', {}, 'איך קוראים לזוג שלכם?'),
+    h('div', { class: 'big-btns' }, inp, h('button', { onclick: go }, 'הצטרפו! 🎉'))));
+}
+function pHeader() { return h('div', { class: 'top' }, h('span', {}, P.name || ''), h('span', {}, '🕎')); }
+function pShow(...n) { clearInterval(P.tick); show(pHeader(), h('div', { class: 'center' }, ...n)); }
+function connectPlayer() {
+  pShow(h('h2', {}, 'מתחבר למשחק...'));
+  if (typeof Peer === 'undefined') return pShow(h('h2', {}, 'לא הצלחנו לטעון את המשחק 😕'), h('p', {}, 'בדקו שיש אינטרנט ופתחו שוב את הקישור'));
+  if (P.peer && !P.peer.destroyed) { doConnect(); return; }
+  P.peer = new Peer();
+  P.peer.on('open', doConnect);
+  P.peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { pShow(h('h2', {}, 'לא מוצא את המשחק 🤔'), h('p', {}, 'בדקו שהמסך הראשי פתוח ושהקוד ' + P.code + ' נכון. מנסה שוב...'), h('button', { class: 'ghost', onclick: () => { store.set(PREFIX + 'p' + P.code, null); location.href = location.pathname; } }, 'קוד אחר')); scheduleRetry(); }
+    else if (['network', 'server-error', 'socket-error', 'disconnected'].includes(e.type)) scheduleRetry();
+  });
+  P.peer.on('disconnected', () => { try { P.peer.reconnect(); } catch {} });
+}
+function scheduleRetry() { clearTimeout(P.retry); P.retry = setTimeout(() => { if (!P.conn || !P.conn.open) doConnect(); }, 3000); }
+function doConnect() {
+  if (!P.peer || P.peer.disconnected) { try { P.peer.reconnect(); } catch {} }
+  try { P.conn && P.conn.close(); } catch {}
+  const conn = P.peer.connect(PREFIX + P.code, { reliable: true });
+  P.conn = conn;
+  conn.on('open', () => conn.send({ t: 'hello', teamId: P.teamId, name: P.name }));
+  conn.on('data', m => { try { playerOnData(m); } catch (e) { console.error(e); } });
+  conn.on('close', () => { if (P.conn === conn) { pShow(h('h2', {}, 'החיבור נפל... מתחבר מחדש 🔄')); scheduleRetry(); } });
+  conn.on('error', scheduleRetry);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.code && P.peer && (!P.conn || !P.conn.open)) doConnect(); });
+function psend(m) { if (P.conn && P.conn.open) { P.conn.send(m); return true; } return false; }
+
+function playerOnData(m) {
+  switch (m.t) {
+    case 'welcome': P.teamId = m.teamId; P.name = m.name; store.set(PREFIX + 'p' + P.code, { teamId: m.teamId, name: m.name }); break;
+    case 'wait': stopRec(); pShow(h('div', { class: 'huge' }, m.big || '⏳'), h('h2', {}, m.text)); break;
+    case 'task': showTaskP(m); break;
+    case 'guess': showGuessP(m); break;
+    case 'vote': showVoteP(m); break;
+    case 'result': showResultP(m); break;
+    case 'end': pShow(h('div', { class: 'huge' }, m.rank === 1 ? '🏆' : m.rank === 2 ? '🥈' : m.rank === 3 ? '🥉' : '🎉'),
+      h('h1', {}, m.rank === 1 ? 'ניצחתם!!!' : 'מקום ' + m.rank), h('h2', {}, m.total + ' נקודות'), m.rank !== 1 ? h('p', {}, 'המנצחים: ' + m.winner) : null); break;
+  }
+}
+function pTimer(sec) {
+  const total = Math.max(1, sec) * 1000, end = Date.now() + total;
+  const num = h('div', { class: 'timer', style: 'font-size:34px' }), bar = h('i');
+  const upd = () => { const l = Math.max(0, end - Date.now()); num.textContent = Math.ceil(l / 1000); bar.style.width = (100 * l / total) + '%'; };
+  setTimeout(() => { clearInterval(P.tick); P.tick = setInterval(upd, 250); upd(); }, 0);
+  upd();
+  return [num, h('div', { class: 'bar' }, bar)];
+}
+function submit(kind, data, mime) {
+  if (!psend({ t: 'submit', kind, data, mime })) alert('אין חיבור כרגע, נסו שוב בעוד רגע');
+  else pShow(h('div', { class: 'huge' }, '📨'), h('h2', {}, 'שולח...'));
+}
+
+/* ---------- player tasks ---------- */
+function showTaskP(m) {
+  stopRec();
+  const timer = pTimer(m.sec || 60);
+  const head = [h('h3', {}, m.title), h('h2', {}, m.prompt), ...timer];
+  if (m.kind === 'photo') return photoTask(head, m.capture);
+  if (m.kind === 'audio') return audioTask(head);
+  if (m.kind === 'draw') return drawTask(head);
+  return textTask(head);
+}
+function textTask(head, note) {
+  const ta = h('textarea', { rows: 3, maxlength: 140, placeholder: 'כתבו כאן...' });
+  pShow(...head, note ? h('p', {}, note) : null, ta, h('div', { class: 'big-btns' }, h('button', { onclick: () => { const v = ta.value.trim(); if (v) submit('text', v); } }, 'שלחו ✔')));
+}
+function photoTask(head, capture) {
+  const file = h('input', { type: 'file', accept: 'image/*', capture: capture || 'user', style: 'display:none' });
+  const area = h('div', {});
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; if (!f) return;
+    area.replaceChildren(h('p', {}, 'מכין תמונה...'));
+    try {
+      const data = await resizeImage(f, 720, 0.8);
+      area.replaceChildren(h('img', { class: 'preview', src: data }),
+        h('div', { class: 'flex' }, h('button', { onclick: () => submit('photo', data) }, 'שלחו ✔'), h('button', { class: 'ghost', onclick: () => file.click() }, 'שוב 🔄')));
+    } catch { area.replaceChildren(h('p', {}, 'משהו השתבש, נסו שוב')); }
+  });
+  pShow(...head, file, area, h('div', { class: 'big-btns' }, h('button', { onclick: () => file.click() }, capture === 'environment' ? '📷 צלמו' : '🤳 צלמו סלפי')));
+}
+function resizeImage(f, max, q) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+function stopRec() {
+  if (P.rec) { try { P.rec.recorder.state !== 'inactive' && P.rec.recorder.stop(); } catch {} try { P.rec.stream.getTracks().forEach(t => t.stop()); } catch {} clearTimeout(P.rec.to); P.rec = null; }
+}
+function audioTask(head) {
+  if (!navigator.mediaDevices || !window.MediaRecorder) return textTask(head, 'אין גישה למיקרופון בטלפון הזה, אז כתבו את התשובה 👇');
+  const area = h('div', {});
+  const btn = h('button', { style: 'font-size:26px;padding:26px' }, '🎙️ לחצו להקלטה');
+  let blob = null;
+  btn.onclick = async () => {
+    if (P.rec) { stopRec(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks = [];
+      recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        blob = new Blob(chunks, { type: recorder.mimeType || mime || 'audio/webm' });
+        btn.textContent = '🎙️ הקליטו שוב';
+        btn.className = 'ghost';
+        area.replaceChildren(h('audio', { controls: true, src: URL.createObjectURL(blob), style: 'width:100%;margin:10px 0' }),
+          h('button', { onclick: async () => submit('audio', await blob.arrayBuffer(), blob.type) }, 'שלחו ✔'));
+      };
+      P.rec = { recorder, stream, to: setTimeout(stopRec, 12000) };
+      recorder.start();
+      btn.textContent = '⏹️ עצרו (עד 12 שניות)'; btn.className = '';
+      area.replaceChildren(h('div', { class: 'speaker', style: 'font-size:70px' }, '🔴'));
+    } catch {
+      textTask(head, 'לא קיבלנו גישה למיקרופון, אז כתבו את התשובה 👇');
+    }
+  };
+  pShow(...head, h('p', {}, 'הקול שלכם ישתנה לגמרי במסך 😉'), h('div', { class: 'big-btns' }, btn), area);
+}
+function drawTask(head) {
+  const cv = h('canvas', { width: 600, height: 600 });
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 600, 600);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 8;
+  let color = '#111', drawing = false, last = null;
+  const colors = ['#111', '#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#795548', '#fff'];
+  const pal = h('div', { class: 'colors' }, colors.map((c, i) => {
+    const s = h('span', { style: `background:${c};${c === '#fff' ? 'outline:1px solid #999' : ''}`, class: i === 0 ? 'sel' : '' });
+    s.onclick = () => { color = c; ctx.lineWidth = c === '#fff' ? 30 : 8; pal.querySelectorAll('span').forEach(x => x.classList.remove('sel')); s.classList.add('sel'); };
+    return s;
+  }));
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 600 / r.width, (e.clientY - r.top) * 600 / r.height]; };
+  cv.addEventListener('pointerdown', e => { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.fillStyle = color; ctx.arc(last[0], last[1], ctx.lineWidth / 2, 0, 7); ctx.fill(); });
+  cv.addEventListener('pointermove', e => { if (!drawing) return; const p = pos(e); ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); last = p; });
+  const up = () => { drawing = false; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  pShow(...head, h('div', { class: 'drawwrap' }, cv), pal,
+    h('div', { class: 'flex' }, h('button', { onclick: () => submit('draw', cv.toDataURL('image/jpeg', 0.7)) }, 'שלחו ✔'),
+      h('button', { class: 'ghost', onclick: () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 600, 600); } }, 'נקו 🧽')));
+}
+
+/* ---------- player guessing ---------- */
+function showGuessP(m) {
+  stopRec();
+  if (m.mine) return pShow(h('div', { class: 'huge' }, '🤫'), h('h2', {}, 'זה שלכם!'), h('p', {}, 'שבו בשקט... על כל זוג שלא יזהה אתכם תקבלו נקודות'), ...pTimer(m.sec));
+  pShow(h('h3', {}, m.title), h('h2', {}, 'של מי זה? מהר!'), ...pTimer(m.sec),
+    h('div', { class: 'opts' }, m.options.map(o => h('button', { onclick: () => { if (psend({ t: 'guess', pick: o.id })) pShow(h('div', { class: 'huge' }, '✔'), h('h2', {}, 'ניחשתם: ' + o.name)); } }, o.name))));
+}
+function showVoteP(m) {
+  stopRec();
+  pShow(h('h2', {}, m.q + '?'), ...pTimer(m.sec),
+    h('div', { class: 'opts' }, m.options.map(o => h('button', { onclick: () => { if (psend({ t: 'vote', pick: o.id })) pShow(h('div', { class: 'huge' }, '🗳️'), h('h2', {}, 'הצבעתם: ' + o.name)); } }, o.name))));
+}
+function showResultP(m) {
+  if (m.mine) return pShow(h('div', { class: 'huge' }, '🕵️'), h('h2', {}, m.wrong ? `${m.wrong} זוגות לא זיהו אתכם!` : 'כולם זיהו אתכם 😅'), h('h1', { class: 'plus' }, '+' + (m.pts || 0)), h('p', {}, 'סה"כ: ' + m.total));
+  if (m.missed) return pShow(h('div', { class: 'huge' }, '🐢'), h('h2', {}, 'לא הספקתם!'), h('p', {}, 'זה היה: ' + m.answer), h('p', {}, 'סה"כ: ' + m.total));
+  pShow(h('div', { class: 'huge' }, m.ok ? '✅' : '❌'), h('h1', { class: m.ok ? 'plus' : '' }, m.ok ? '+' + m.pts : 'לא נכון'),
+    !m.ok ? h('p', {}, (m.vote ? 'הרוב בחר: ' : 'זה היה: ') + m.answer) : null, h('p', {}, 'סה"כ: ' + m.total));
+}
+/* ===================== router ===================== */
+const params = new URLSearchParams(location.search);
+if (params.get('join')) startPlayer(params.get('join').replace(/\D/g, ''));
+else showHome();
+</script>
+</body>
+</html>
