@@ -6,7 +6,6 @@
 <title>משחק משפחת יעקבי</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root{--gold:#ffd84d;--gold2:#fff0a8;--ink:#ffffff;--mute:#d6d9ff;--ok:#2ee59d;--bad:#ff5d7a;--card:rgba(255,255,255,.09);--line:rgba(255,255,255,.18);--pink:#ff4fa3;--cyan:#2fd6ff;--violet:#8b5cf6}
@@ -579,6 +578,58 @@ function drawCostumes(ctx, item, scale) {
   }
 }
 
+/* ===================== network: Firebase Realtime Database (plain HTTPS, works behind filters) ===================== */
+const FB_CONFIG = window.FB_CONFIG || {
+  apiKey: "AIzaSyCtUCzQ5V8Wgo_6s1uM7o8STrwhcHndHCo",
+  authDomain: "family-game-2a116.firebaseapp.com",
+  databaseURL: "https://family-game-2a116-default-rtdb.firebaseio.com",
+  projectId: "family-game-2a116",
+  storageBucket: "family-game-2a116.firebasestorage.app",
+  messagingSenderId: "26647096095",
+  appId: "1:26647096095:web:feb0d4ae642f4b4b81de2a"
+};
+const FB_SDK = ['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'];
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+let DBX = null;
+async function dbInit() {
+  if (DBX) return DBX;
+  if (window.MOCKDB) { DBX = await mockDB(window.MOCKDB); return DBX; }
+  for (const src of FB_SDK) await loadScript(src);
+  if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+  const db = firebase.database();
+  DBX = {
+    set: (p, v) => db.ref(p).set(v), update: (p, v) => db.ref(p).update(v), push: (p, v) => db.ref(p).push(v), remove: p => db.ref(p).remove(),
+    get: p => db.ref(p).get().then(s => s.val()),
+    onValue: (p, cb) => { const r = db.ref(p); const f = r.on('value', s => cb(s.val())); return () => r.off('value', f); },
+    onChild: (p, cb) => { const r = db.ref(p); const f = r.on('child_added', s => cb(s.key, s.val())); return () => r.off('child_added', f); },
+    onDisconnectRemove: p => db.ref(p).onDisconnect().remove(),
+    onConnected: cb => db.ref('.info/connected').on('value', s => cb(!!s.val()))
+  };
+  return DBX;
+}
+// test double with the same interface (used only when window.MOCKDB is set)
+function mockDB(url) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url); let seq = 0; const pend = new Map(), subs = new Map(), conn = [];
+    const call = (op, a) => new Promise(r => { const id = ++seq; pend.set(id, r); ws.send(JSON.stringify({ id, op, ...a })); });
+    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.sub) { const cb = subs.get(m.sub); cb && cb(m); } else if (pend.has(m.id)) { pend.get(m.id)(m.val); pend.delete(m.id); } };
+    ws.onclose = () => conn.forEach(cb => cb(false));
+    ws.onerror = reject;
+    ws.onopen = () => resolve({
+      set: (path, val) => call('set', { path, val }), update: (path, val) => call('update', { path, val }), push: (path, val) => call('push', { path, val }),
+      remove: path => call('set', { path, val: null }), get: path => call('get', { path }),
+      onValue: (path, cb) => { const id = 's' + (++seq); subs.set(id, m => cb(m.val)); ws.send(JSON.stringify({ op: 'sub', sub: id, path, type: 'value' })); return () => subs.delete(id); },
+      onChild: (path, cb) => { const id = 's' + (++seq); subs.set(id, m => cb(m.key, m.val)); ws.send(JSON.stringify({ op: 'sub', sub: id, path, type: 'child' })); return () => subs.delete(id); },
+      onDisconnectRemove: path => call('ondisc', { path }),
+      onConnected: cb => { conn.push(cb); setTimeout(() => cb(ws.readyState === 1), 0); }
+    });
+  });
+}
+const G = c => 'games/' + c;
+const clean = o => JSON.parse(JSON.stringify(o));
+function dataUrlToBuf(d) { const b = atob(String(d || '').split(',')[1] || ''); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+function blobToDataURL(blob) { return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); }
+
 /* ===================== home ===================== */
 function showHome() {
   show(h('div', { class: 'center' },
@@ -606,32 +657,38 @@ const H = { peer: null, code: null, teams: new Map(), order: [], plan: [], ri: -
   timer: null, raf: null, actx: null, lastMsg: null, deadline: 0, total: 1, view: null, round: null, auto: null, decoyT: null,
   everOpen: false, rc: null, lastSec: null, leader: null, bonusNow: false };
 
-function startHost(reuseCode) {
+async function startHost() {
   keepAwake();
   if (!H.actx) { try { H.actx = new (window.AudioContext || window.webkitAudioContext)(); sndInit(H.actx); narInit(); } catch (e) { console.warn(e); } }
   try { H.actx && H.actx.resume(); } catch {}
-  if (!reuseCode) show(h('div', { class: 'center' }, h('h2', {}, 'מכין את המשחק...')));
-  if (typeof Peer === 'undefined') return hostError('no-lib');
-  H.code = reuseCode || String(Math.floor(1000 + Math.random() * 9000));
-  let peer;
-  try { peer = new Peer(PREFIX + H.code); } catch (e) { return hostError(e); }
-  H.peer = peer;
-  if (!reuseCode) setTimeout(() => { if (H.peer === peer && !peer.open && !H.everOpen) hostError('timeout'); }, 12000);
-  peer.on('open', () => {
-    const first = !H.everOpen; H.everOpen = true;
-    if (!reuseCode) { H.view = viewLobby; H.view(); setTrack('lobby'); setupCorner(); if (first) say('ברוכים הבאים ל' + gameTitle() + '! סרקו את הברקוד והצטרפו.'); faceLoad(); }
+  show(h('div', { class: 'center' }, h('h2', {}, 'מכין את המשחק...')));
+  let db;
+  try { db = await dbInit(); } catch (e) { return hostError('blocked'); }
+  let connected = false;
+  db.onConnected(c => { connected = c; if (c && H.code) claimHost(); });
+  const t0 = Date.now(); while (!connected && Date.now() - t0 < 12000) await sleep(200);
+  if (!connected) return hostError('blocked');
+  try {
+    for (let i = 0; i < 12; i++) {
+      const c = String(Math.floor(1000 + Math.random() * 9000));
+      const hv = await db.get(G(c) + '/host');
+      if (!hv || Date.now() - (hv.at || 0) > 3 * 3600e3) { H.code = c; break; }
+    }
+    if (!H.code) H.code = String(Math.floor(1000 + Math.random() * 9000));
+    await db.remove(G(H.code));
+    await claimHost();
+  } catch (e) { console.warn(e); return hostError('rules'); }
+  setInterval(() => { if (connected) DBX.update(G(H.code) + '/host', { at: Date.now() }).catch(() => {}); }, 20000);
+  db.onChild(G(H.code) + '/in', (key, m) => { DBX.remove(G(H.code) + '/in/' + key); try { hostOnData(m && m.cid, m); } catch (err) { console.error(err); } });
+  db.onValue(G(H.code) + '/pres', v => {
+    H.pres = v || {}; let ch = false;
+    for (const t of H.teams.values()) { const on = !!(t.cid && H.pres[t.cid]); if (on !== t.online) { t.online = on; ch = true; } }
+    if (ch) refresh();
   });
-  peer.on('error', e => {
-    if (e.type === 'unavailable-id') { peer.destroy(); if (H.everOpen) setTimeout(() => startHost(H.code), 3000); else startHost(); }
-    else if (!H.everOpen && ['network', 'server-error', 'socket-error'].includes(e.type)) hostError(e);
-    else if (['network', 'server-error', 'socket-error', 'disconnected'].includes(e.type)) hostReconnect();
-  });
-  peer.on('disconnected', hostReconnect);
-  peer.on('connection', conn => {
-    conn.on('data', m => { try { hostOnData(conn, m); } catch (err) { console.error(err); } });
-    conn.on('close', () => { for (const t of H.teams.values()) if (t.conn === conn) { t.online = false; t.conn = null; } refresh(); });
-  });
+  H.everOpen = true; H.view = viewLobby; H.view(); setTrack('lobby'); setupCorner();
+  say('ברוכים הבאים ל' + gameTitle() + '! סרקו את הברקוד והצטרפו.'); faceLoad();
 }
+function claimHost() { DBX.onDisconnectRemove(G(H.code) + '/host'); return DBX.set(G(H.code) + '/host', { at: Date.now(), fam: FAM }); }
 function joinUrl() { return location.origin + location.pathname + '?join=' + H.code; }
 function setupCorner() {
   const cq = $('#cq'); cq.replaceChildren();
@@ -639,29 +696,22 @@ function setupCorner() {
   $('#ccode').textContent = H.code;
 }
 function cornerVisible(on) { $('#corner').style.display = on ? 'block' : 'none'; }
-function hostReconnect() {
-  clearTimeout(H.rc);
-  H.rc = setTimeout(() => {
-    if (!H.peer) return;
-    if (H.peer.destroyed) startHost(H.code);
-    else if (H.peer.disconnected) { try { H.peer.reconnect(); } catch { startHost(H.code); } }
-  }, 1500);
-}
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && H.everOpen && H.peer && (H.peer.disconnected || H.peer.destroyed)) hostReconnect(); });
 function hostError(e) {
   const local = !/^https?:$/.test(location.protocol);
-  show(h('div', { class: 'center' }, h('h2', {}, 'אין חיבור לשרת המשחק 😕'),
-    h('p', {}, local ? 'נראה שהקובץ נפתח ישירות מהמכשיר או מתצוגה מקדימה. המשחק עובד רק כשהוא פתוח מאתר אינטרנט.' : 'בדקו שיש אינטרנט ונסו שוב.'),
+  const msg = local ? 'נראה שהקובץ נפתח ישירות מהמכשיר או מתצוגה מקדימה. המשחק עובד רק כשהוא פתוח מאתר אינטרנט.'
+    : e === 'rules' ? 'השרת סירב לשמור נתונים. בדקו שבפיירבייס, בלשונית Rules, הוגדרו ההרשאות למשחק.'
+    : 'לא מצליח להגיע לשרת המשחק. אם האינטרנט מסונן, בקשו מהסינון לפתוח את firebaseio.com ו-gstatic.com, או חברו את המחשב לגלישה סלולרית.';
+  show(h('div', { class: 'center' }, h('div', { class: 'huge' }, '📶'), h('h2', {}, 'אין חיבור לשרת המשחק 😕'), h('p', {}, msg),
     h('p', { class: 'small' }, '(' + (e && e.type || e) + ')'),
     h('button', { onclick: () => location.reload() }, 'נסו שוב')));
 }
-const teamByConn = c => [...H.teams.values()].find(t => t.conn === c);
+const teamByConn = cid => cid ? [...H.teams.values()].find(t => t.cid === cid) : null;
 const onlineTeams = () => H.order.map(id => H.teams.get(id)).filter(t => t.online);
 const allTeams = () => H.order.map(id => H.teams.get(id));
 const tname = id => (H.teams.get(id) || {}).name || '?';
 const tcol = id => (H.teams.get(id) || {}).color || '#555';
 function recordRT(t, ms) { t.rt = (t.rt || 0) + ms; t.rn = (t.rn || 0) + 1; }
-function send(t, msg) { if (t && t.conn && t.conn.open) { try { t.conn.send(msg); } catch (e) { console.warn(e); } } }
+function send(t, msg) { if (t && t.cid && DBX) DBX.push(G(H.code) + '/to/' + t.cid, clean(msg)).catch(e => console.warn(e)); }
 function personalize(msg, t) {
   const m = { ...msg };
   if (m._deadline) { m.sec = Math.max(0, (m._deadline - Date.now()) / 1000); delete m._deadline; }
@@ -703,7 +753,9 @@ function hostOnData(conn, m) {
       H.teams.set(t.id, t); H.order.push(t.id);
       SFX.join(); if (H.phase === 'lobby') say(t.name + ' הצטרפו למשחק!');
     } else if (!t.online && H.phase !== 'lobby') say(t.name + ' חזרו למשחק!');
-    t.conn = conn; t.online = true;
+    if (!conn) return;
+    t.cid = conn; t.online = true;
+    DBX.remove(G(H.code) + '/to/' + conn);
     send(t, { t: 'welcome', teamId: t.id, name: t.name, color: t.color, fam: FAM });
     send(t, H.lastMsg ? personalize(H.lastMsg, t) : { t: 'wait', text: 'אתם בפנים! 🎉 מחכים שכולם יצטרפו...' });
     refresh(); return;
@@ -713,7 +765,7 @@ function hostOnData(conn, m) {
   if (m.t === 'submit' && H.phase === 'task' && !H.subs.has(t.id)) {
     const sub = { owner: t.id, kind: m.kind };
     if (m.kind === 'audio') {
-      sub.ready = H.actx.decodeAudioData(toArrayBuffer(m.data)).then(b => { sub.buffer = b; }).catch(e => { console.warn('decode', e); sub.failed = true; });
+      sub.ready = H.actx.decodeAudioData(dataUrlToBuf(m.data)).then(b => { sub.buffer = b; }).catch(e => { console.warn('decode', e); sub.failed = true; });
     } else if (m.kind === 'photo' || m.kind === 'draw') {
       const src = String(m.data || ''); sub.data = src.startsWith('data:image/') ? src : '';
       sub.ready = loadImg(sub.data).then(img => { if (img) sub.img = img; else sub.failed = true; });
@@ -1379,7 +1431,7 @@ async function finalScreen() {
 /* ======================================================
    PLAYER
    ====================================================== */
-const P = { peer: null, conn: null, code: null, teamId: null, name: null, color: null, tick: null, retry: null, rec: null, end: 0, tot: 1 };
+const P = { cid: null, listening: false, welcomed: false, online: false, lostHost: false, code: null, teamId: null, name: null, color: null, tick: null, retry: null, rec: null, end: 0, tot: 1 };
 function startPlayer(code) {
   P.code = code; keepAwake();
   const saved = store.get(PREFIX + 'p' + code);
@@ -1397,48 +1449,46 @@ function showJoin() {
 function pHeader() { return h('div', { class: 'top' }, h('span', {}, P.color ? h('span', { class: 'dot', style: 'background:' + P.color }) : null, ' ', P.name || ''), h('span', {}, '🕎 ' + gameTitle())); }
 function pShow(...n) { clearInterval(P.tick); show(pHeader(), h('div', { class: 'center' }, ...n)); }
 function buzz(ms = 80) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
-function connectPlayer() {
+async function connectPlayer() {
   pShow(h('h2', {}, 'מתחבר למשחק...'));
-  if (typeof Peer === 'undefined') return pShow(h('h2', {}, 'לא הצלחנו לטעון את המשחק 😕'), h('p', {}, 'בדקו שיש אינטרנט ופתחו שוב את הקישור'));
-  if (P.peer && !P.peer.destroyed) { doConnect(); return; }
-  P.peer = new Peer();
-  P.peer.on('open', doConnect);
   watchConnect();
-  P.peer.on('error', e => {
-    if (e.type === 'peer-unavailable') { pShow(h('h2', {}, 'לא מוצא את המשחק 🤔'), h('p', {}, 'בדקו שהמסך הראשי פתוח ושהקוד ' + P.code + ' נכון. מנסה שוב...'), h('button', { class: 'ghost', onclick: () => { store.set(PREFIX + 'p' + P.code, null); location.href = location.pathname; } }, 'קוד אחר')); scheduleRetry(); }
-    else if (['network', 'server-error', 'socket-error', 'disconnected'].includes(e.type)) scheduleRetry();
-  });
-  P.peer.on('disconnected', () => { try { P.peer.reconnect(); } catch {} });
+  if (!P.cid) { P.cid = store.get(PREFIX + 'cid') || (uid() + uid()); store.set(PREFIX + 'cid', P.cid); }
+  let db;
+  try { db = await dbInit(); } catch { return; }
+  if (!P.listening) {
+    P.listening = true;
+    db.onConnected(c => { P.online = c; if (c) { DBX.onDisconnectRemove(G(P.code) + '/pres/' + P.cid); DBX.set(G(P.code) + '/pres/' + P.cid, true); } });
+    db.onChild(G(P.code) + '/to/' + P.cid, (k, m) => { DBX.remove(G(P.code) + '/to/' + P.cid + '/' + k); try { playerOnData(m); } catch (e) { console.error(e); } });
+    db.onValue(G(P.code) + '/host', v => {
+      if (!v) { P.lostHost = true; if (P.welcomed) pShow(h('div', { class: 'huge' }, '📺'), h('h2', {}, 'המסך הראשי התנתק... מחכים שיחזור 🔄')); }
+      else if (P.lostHost) { P.lostHost = false; psend({ t: 'hello', teamId: P.teamId, name: P.name }); }
+    });
+  }
+  const host = await db.get(G(P.code) + '/host').catch(() => null);
+  if (!host) {
+    clearTimeout(P.watch);
+    pShow(h('h2', {}, 'לא מוצא את המשחק 🤔'), h('p', {}, 'בדקו שהמסך הראשי פתוח ושהקוד ' + P.code + ' נכון. מנסה שוב...'),
+      h('button', { class: 'ghost', onclick: () => { store.set(PREFIX + 'p' + P.code, null); location.href = location.pathname; } }, 'קוד אחר'));
+    return; // the host listener above re-sends hello as soon as the main screen appears
+  }
+  psend({ t: 'hello', teamId: P.teamId, name: P.name });
 }
-// if nothing connects within 12 seconds, explain why (usually a filtered or blocked network)
+// if nothing connects within 12 seconds, explain why (usually a filtered network)
 function watchConnect() {
   clearTimeout(P.watch);
   P.watch = setTimeout(() => {
-    if (P.conn && P.conn.open) return;
-    const stage = P.peer && P.peer.open ? 'direct' : 'server';
-    pShow(h('div', { class: 'huge' }, '📶'), h('h2', {}, 'הרשת הזאת חוסמת את המשחק'),
-      h('p', {}, stage === 'server' ? 'הטלפון לא מצליח להגיע לשרת החיבור. זה קורה בדרך כלל באינטרנט מסונן.' : 'הטלפון מגיע לשרת, אבל החיבור הישיר למסך הראשי חסום. זה קורה בדרך כלל באינטרנט מסונן או ברשת אורחים.'),
-      h('div', { class: 'hint' }, 'הפתרון: כבו את הוויי-פיי בטלפון והתחברו דרך הגלישה הסלולרית'),
+    if (P.welcomed) return;
+    pShow(h('div', { class: 'huge' }, '📶'), h('h2', {}, P.online ? 'המסך הראשי לא עונה' : 'הרשת הזאת חוסמת את המשחק'),
+      h('p', {}, P.online ? 'בדקו שהמסך הראשי פתוח ושהקוד ' + P.code + ' נכון.' : 'הטלפון לא מצליח להגיע לשרת המשחק. זה קורה בדרך כלל באינטרנט מסונן.'),
+      P.online ? null : h('div', { class: 'hint' }, 'הפתרון: כבו את הוויי-פיי בטלפון, או בקשו מהסינון לפתוח את firebaseio.com ו-gstatic.com'),
       h('div', { class: 'big-btns' }, h('button', { onclick: () => location.reload() }, 'נסו שוב 🔄')));
   }, 12000);
 }
-function scheduleRetry() { clearTimeout(P.retry); P.retry = setTimeout(() => { if (!P.conn || !P.conn.open) doConnect(); }, 3000); }
-function doConnect() {
-  if (!P.peer || P.peer.disconnected) { try { P.peer.reconnect(); } catch {} }
-  try { P.conn && P.conn.close(); } catch {}
-  const conn = P.peer.connect(PREFIX + P.code, { reliable: true });
-  P.conn = conn;
-  conn.on('open', () => { clearTimeout(P.watch); conn.send({ t: 'hello', teamId: P.teamId, name: P.name }); });
-  conn.on('data', m => { try { playerOnData(m); } catch (e) { console.error(e); } });
-  conn.on('close', () => { if (P.conn === conn) { pShow(h('h2', {}, 'החיבור נפל... מתחבר מחדש 🔄')); scheduleRetry(); } });
-  conn.on('error', scheduleRetry);
-}
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.code && P.peer && (!P.conn || !P.conn.open)) doConnect(); });
-function psend(m) { if (P.conn && P.conn.open) { P.conn.send(m); return true; } return false; }
+function psend(m) { if (!DBX || !P.code) return false; DBX.push(G(P.code) + '/in', clean({ ...m, cid: P.cid })).catch(e => console.warn(e)); return true; }
 
 function playerOnData(m) {
   switch (m.t) {
-    case 'welcome': P.teamId = m.teamId; P.name = m.name; P.color = m.color; if (m.fam) { FAM = m.fam; document.title = gameTitle(); } store.set(PREFIX + 'p' + P.code, { teamId: m.teamId, name: m.name }); break;
+    case 'welcome': clearTimeout(P.watch); P.welcomed = true; P.teamId = m.teamId; P.name = m.name; P.color = m.color; if (m.fam) { FAM = m.fam; document.title = gameTitle(); } store.set(PREFIX + 'p' + P.code, { teamId: m.teamId, name: m.name }); break;
     case 'time': P.end = Date.now() + m.sec * 1000; break;
     case 'wait': stopRec(); pShow(h('div', { class: 'huge popin' }, m.big || '⏳'), h('h2', {}, m.text)); break;
     case 'task': buzz(); showTaskP(m); break;
@@ -1539,7 +1589,7 @@ function audioTask(head) {
         blob = new Blob(chunks, { type: recorder.mimeType || mime || 'audio/webm' });
         btn.textContent = '🎙️ הקליטו שוב'; btn.className = 'ghost';
         area.replaceChildren(h('audio', { controls: true, src: URL.createObjectURL(blob), style: 'width:100%;margin:10px 0' }),
-          h('button', { onclick: async () => submit('audio', await blob.arrayBuffer(), blob.type) }, 'שלחו ✔'));
+          h('button', { onclick: async () => submit('audio', await blobToDataURL(blob), blob.type) }, 'שלחו ✔'));
       };
       P.rec = { recorder, stream, to: setTimeout(stopRec, 12000) };
       recorder.start();
