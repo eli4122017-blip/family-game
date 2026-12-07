@@ -3,90 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>משחק המשפחה</title>
+<title>משחק משפחת יעקבי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-  :root{--bg:#0b1a3a;--gold:#f5c542;--gold2:#ffdf80;--ink:#f4f6ff;--mute:#a9b6dc;--ok:#3ccf7a;--bad:#ff6b6b;--card:#1a3270}
+  :root{--gold:#ffd84d;--gold2:#fff0a8;--ink:#ffffff;--mute:#d6d9ff;--ok:#2ee59d;--bad:#ff5d7a;--card:rgba(255,255,255,.09);--line:rgba(255,255,255,.18);--pink:#ff4fa3;--cyan:#2fd6ff;--violet:#8b5cf6}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
-  body{background:radial-gradient(circle at 50% 0%,#1d3d86 0%,var(--bg) 60%);color:var(--ink);font-family:"Rubik","Assistant","Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
-  #app{min-height:100%;padding:16px 16px 40px;display:flex;flex-direction:column;align-items:center}
-  .center{text-align:center;margin:auto;max-width:960px;width:100%}
-  h1{font-size:clamp(28px,5vw,56px);margin:.2em 0;color:var(--gold)}
-  h2{font-size:clamp(22px,3.5vw,40px);margin:.3em 0}
+  body{color:var(--ink);font-family:"Rubik","Assistant","Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent;
+    background:linear-gradient(130deg,#1b0b52,#4b0f74 35%,#0b3f6b 70%,#13115a);background-size:320% 320%;animation:bgmove 20s ease infinite;overflow-x:hidden}
+  @keyframes bgmove{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+  #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  #fx .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.45;animation:drift 22s ease-in-out infinite alternate}
+  #fx .e{position:absolute;bottom:-60px;font-size:34px;opacity:.16;animation:rise linear infinite}
+  @keyframes drift{to{transform:translate(120px,-80px) scale(1.25)}}
+  @keyframes rise{to{transform:translateY(-115vh) rotate(360deg)}}
+  #app{position:relative;z-index:1;min-height:100%;padding:16px 16px 40px;display:flex;flex-direction:column;align-items:center}
+  .center{text-align:center;margin:auto;max-width:980px;width:100%}
+  h1{font-size:clamp(30px,5.2vw,60px);margin:.2em 0;color:var(--gold);text-shadow:0 0 22px rgba(255,79,163,.55),0 4px 0 #6a1fb0;letter-spacing:.5px}
+  h2{font-size:clamp(22px,3.5vw,40px);margin:.3em 0;text-shadow:0 2px 10px rgba(0,0,0,.35)}
   h3{margin:.4em 0;color:var(--gold2)}
   p{color:var(--mute);font-size:18px}
-  button{font:inherit;border:0;border-radius:16px;padding:14px 22px;font-size:20px;font-weight:700;cursor:pointer;background:var(--gold);color:#1b1b1b;box-shadow:0 4px 0 #b88d1c;transition:transform .05s}
-  button:active{transform:translateY(3px);box-shadow:0 1px 0 #b88d1c}
-  button.ghost{background:var(--card);color:var(--ink);box-shadow:0 4px 0 #0d1d47}
+  button{font:inherit;border:0;border-radius:18px;padding:14px 24px;font-size:20px;font-weight:800;cursor:pointer;color:#2a1600;
+    background:linear-gradient(135deg,#ffe066,#ffb02e 55%,#ff7a3d);box-shadow:0 5px 0 #b4521a,0 10px 24px rgba(0,0,0,.3);transition:transform .06s}
+  button:active{transform:translateY(4px);box-shadow:0 1px 0 #b4521a}
+  button.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.28);backdrop-filter:blur(6px);border:1px solid var(--line)}
   button.tiny{font-size:15px;padding:8px 12px;border-radius:12px}
+  button.pinkb{background:linear-gradient(135deg,#ff7ac3,#ff4f8b);color:#fff;box-shadow:0 5px 0 #a3194f}
   button:disabled{opacity:.45}
-  input,textarea{font:inherit;font-size:20px;width:100%;padding:14px;border-radius:14px;border:2px solid #2f4b93;background:#0e2152;color:var(--ink)}
+  input,textarea{font:inherit;font-size:20px;width:100%;padding:14px;border-radius:16px;border:2px solid rgba(255,255,255,.25);background:rgba(10,8,40,.55);color:#fff}
+  input::placeholder,textarea::placeholder{color:#a9a3d6}
   .big-btns{display:grid;gap:14px;width:100%;max-width:420px;margin:20px auto}
   .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
-  .chip{background:var(--card);padding:10px 16px;border-radius:999px;font-size:20px;transition:background .3s}
-  .chip.ok{background:#2c5bb8}
-  .chip.off{opacity:.45}
-  .timer{font-size:clamp(40px,7vw,90px);font-weight:800;color:var(--gold)}
-  .timer.hurry{color:var(--bad);animation:pulse .5s infinite}
-  .bar{height:10px;background:#0e2152;border-radius:9px;overflow:hidden;width:100%;max-width:700px;margin:8px auto}
-  .bar>i{display:block;height:100%;background:var(--gold);width:100%;transition:width .25s linear}
+  .chip{background:var(--tc,#3b3b8f);padding:10px 18px;border-radius:999px;font-size:20px;font-weight:600;transition:all .3s;opacity:.55;border:2px solid transparent}
+  .chip.ok{opacity:1;border-color:#fff;box-shadow:0 0 18px var(--tc)}
+  .chip.on{opacity:1}
+  .chip.off{opacity:.3}
+  .timer{font-size:clamp(44px,7vw,96px);font-weight:800;color:var(--gold);text-shadow:0 0 24px rgba(255,216,77,.6)}
+  .timer.hurry{color:var(--bad);text-shadow:0 0 24px rgba(255,93,122,.8);animation:pulse .5s infinite}
+  .bar{height:12px;background:rgba(0,0,0,.35);border-radius:9px;overflow:hidden;width:100%;max-width:720px;margin:8px auto}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold),var(--cyan));width:100%;transition:width .25s linear}
+  .ctrls{margin:8px auto;gap:8px}
   .stage{margin:10px auto;max-width:100%}
-  canvas.stage,img.stage{border-radius:18px;border:4px solid var(--gold);max-height:60vh;max-width:100%;background:#000}
-  .quote{font-size:clamp(28px,4.5vw,54px);background:var(--card);border-radius:22px;padding:30px;border:3px solid var(--gold);line-height:1.35}
+  canvas.stage,img.stage{border-radius:22px;border:5px solid var(--gold);max-height:58vh;max-width:100%;background:#000;box-shadow:0 0 40px rgba(255,79,163,.45)}
+  .quote{font-size:clamp(28px,4.5vw,54px);background:linear-gradient(135deg,rgba(255,79,163,.28),rgba(47,214,255,.22));border-radius:26px;padding:28px;border:2px solid rgba(255,255,255,.35);line-height:1.35;box-shadow:0 10px 40px rgba(0,0,0,.25)}
   .speaker{font-size:140px;animation:pulse 1s infinite}
   @keyframes pulse{50%{transform:scale(1.12)}}
   @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+  @keyframes shine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
   .popin{animation:pop .6s ease-out both}
+  .bonus{display:inline-block;margin:6px auto;padding:10px 26px;border-radius:999px;font-size:clamp(20px,3vw,32px);font-weight:800;color:#2a1600;
+    background:linear-gradient(90deg,#ffe066,#ff7ac3,#7ee8ff,#ffe066);background-size:200% 100%;animation:shine 2s linear infinite,pop .6s ease-out both;box-shadow:0 0 30px rgba(255,224,102,.7)}
   .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:520px;margin:12px auto}
-  .opts button{padding:22px 8px;font-size:22px;word-break:break-word}
-  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:900px;margin:14px auto}
-  .qopt{border-radius:18px;padding:22px 14px;font-size:clamp(20px,3vw,34px);font-weight:800;color:#fff;text-align:center;transition:opacity .4s,transform .4s}
-  .qopt.dim{opacity:.25}
+  .opts button{padding:22px 8px;font-size:22px;word-break:break-word;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:920px;margin:14px auto}
+  .qopt{border-radius:20px;padding:22px 14px;font-size:clamp(20px,3vw,34px);font-weight:800;color:#fff;text-align:center;transition:opacity .4s,transform .4s;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+  .qopt.dim{opacity:.22}
   .qopt.win{transform:scale(1.05);outline:6px solid #fff}
-  .qbtn{color:#fff !important;box-shadow:none !important;min-height:110px;font-size:22px !important}
-  .board{width:100%;max-width:760px;margin:10px auto}
+  .board{width:100%;max-width:780px;margin:10px auto}
   .row{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:clamp(18px,2.6vw,28px)}
-  .row .nm{width:32%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .row .b{flex:1;background:#0e2152;border-radius:10px;height:34px;overflow:hidden}
-  .row .b i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));width:0;transition:width 1.2s ease}
+  .row .nm{width:32%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .row .b{flex:1;background:rgba(0,0,0,.3);border-radius:12px;height:36px;overflow:hidden}
+  .row .b i{display:block;height:100%;width:0;transition:width 1.2s ease;border-radius:12px}
   .row .sc{width:90px;text-align:left;font-weight:800}
-  .res{list-style:none;padding:0;margin:10px auto;max-width:640px;font-size:24px}
-  .res li{background:var(--card);margin:6px 0;padding:10px 16px;border-radius:12px;display:flex;justify-content:space-between;gap:10px}
+  .res{list-style:none;padding:0;margin:10px auto;max-width:660px;font-size:24px}
+  .res li{background:var(--card);border:1px solid var(--line);margin:6px 0;padding:10px 16px;border-radius:14px;display:flex;justify-content:space-between;gap:10px}
   .res b,.plus,.ltr{direction:ltr;unicode-bidi:isolate}
-  .rounds label{display:flex;gap:10px;align-items:center;background:var(--card);padding:8px 14px;border-radius:12px;margin:5px 0;font-size:17px;cursor:pointer;text-align:right}
+  .rounds label{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:14px;margin:5px 0;font-size:17px;cursor:pointer;text-align:right}
   .rounds input{width:22px;height:22px;flex:none}
   .lobby{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:100%;max-width:1150px;align-items:start}
   @media (max-width:800px){.lobby{grid-template-columns:1fr}}
-  .card{background:rgba(26,50,112,.7);border-radius:22px;padding:20px}
-  #qr{background:#fff;padding:12px;border-radius:14px;display:inline-block}
-  .code{font-size:54px;letter-spacing:10px;font-weight:800;color:var(--gold)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:20px;backdrop-filter:blur(12px);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  #qr{background:#fff;padding:12px;border-radius:16px;display:inline-block}
+  .code{font-size:56px;letter-spacing:10px;font-weight:800;color:var(--gold);text-shadow:0 0 20px rgba(255,216,77,.6)}
   .small{font-size:15px;color:var(--mute);word-break:break-all}
-  .top{width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:16px;max-width:960px;gap:8px}
+  .top{width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:16px;max-width:980px;gap:8px}
   .huge{font-size:90px;margin:10px}
   .podium{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:30px 0 14px}
-  .podium div{background:var(--card);border-radius:16px 16px 0 0;width:min(28vw,220px);padding:12px;text-align:center;font-size:clamp(16px,2.4vw,26px)}
-  .podium .p1{height:260px;background:linear-gradient(#f5c542,#b88d1c);color:#1b1b1b}
-  .podium .p2{height:190px}
-  .podium .p3{height:140px}
-  .award{display:inline-block;background:linear-gradient(135deg,#2e86de,#6c5ce7);border-radius:20px;padding:14px 26px;font-size:clamp(20px,2.8vw,32px);margin:8px}
+  .podium div{background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;width:min(28vw,220px);padding:12px;text-align:center;font-size:clamp(16px,2.4vw,26px)}
+  .podium .p1{height:260px;background:linear-gradient(#ffe066,#ff9f1c);color:#2a1600}
+  .podium .p2{height:190px;background:linear-gradient(#cfd8ff,#8b9bd9);color:#1a1440}
+  .podium .p3{height:140px;background:linear-gradient(#ffb38a,#c56a3b);color:#2a1300}
+  .award{display:inline-block;background:linear-gradient(135deg,#2fd6ff,#8b5cf6,#ff4fa3);border-radius:22px;padding:14px 26px;font-size:clamp(20px,2.8vw,32px);margin:8px;font-weight:700;box-shadow:0 0 30px rgba(139,92,246,.6)}
   .drawwrap{position:relative;width:100%;max-width:420px;margin:auto}
-  .drawwrap canvas{width:100%;background:#fff;border-radius:14px;touch-action:none;display:block}
+  .drawwrap canvas{width:100%;background:#fff;border-radius:16px;touch-action:none;display:block}
   .colors{display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap}
   .colors span{width:36px;height:36px;border-radius:50%;border:3px solid transparent;cursor:pointer}
   .colors span.sel{border-color:var(--gold)}
-  .preview{max-width:100%;max-height:45vh;border-radius:14px;margin:10px auto;display:block}
+  .preview{max-width:100%;max-height:45vh;border-radius:16px;margin:10px auto;display:block}
   .flex{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
-  .cap{position:fixed;top:10px;left:50%;transform:translateX(-50%) translateY(-180%);background:rgba(10,20,50,.92);border:2px solid var(--gold);color:var(--ink);padding:12px 22px;border-radius:18px;font-size:clamp(18px,2.4vw,28px);max-width:92vw;transition:transform .35s;z-index:9;text-align:center}
+  .cap{position:fixed;top:10px;left:50%;transform:translateX(-50%) translateY(-180%);background:rgba(20,10,60,.92);border:2px solid var(--gold);color:#fff;padding:12px 22px;border-radius:20px;font-size:clamp(18px,2.4vw,28px);max-width:92vw;transition:transform .35s;z-index:9;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
   .cap.show{transform:translateX(-50%) translateY(0)}
-  .partrow{margin:8px 0}
-  .partopts{display:flex;gap:10px;justify-content:center}
-  .partbtn{padding:6px;background:var(--card);box-shadow:none;border:3px solid transparent;border-radius:14px}
-  .partbtn.sel{border-color:var(--gold);background:#2c5bb8}
-  .partbtn img{display:block;max-width:40vw;max-height:70px;border-radius:8px}
+  #corner{position:fixed;bottom:12px;left:12px;z-index:8;background:#fff;color:#1a1440;border-radius:16px;padding:8px;text-align:center;font-size:13px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none}
+  #corner .cq{width:86px;height:86px;margin:auto}
+  #corner .cq img,#corner .cq canvas{width:86px !important;height:86px !important}
+  #corner b{display:block;font-size:20px;letter-spacing:3px;color:#6a1fb0}
+  .partrow{margin:6px 0}
+  .partopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:center}
+  .partbtn{padding:5px;background:rgba(255,255,255,.12);box-shadow:none;border:3px solid transparent;border-radius:14px;width:100%}
+  .partbtn.sel{border-color:var(--gold);background:rgba(255,79,163,.45)}
+  .partbtn img{display:block;width:100%;max-height:64px;object-fit:cover;border-radius:8px}
   .facegrid{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:12px 0}
-  .facecard{background:var(--card);border-radius:18px;padding:12px;width:220px}
+  .facecard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;width:220px}
   .facecard canvas{width:180px;height:228px}
   .facecard img{width:110px;border-radius:10px;border:2px solid var(--gold)}
   .form{display:grid;gap:10px;max-width:440px;margin:10px auto;text-align:right}
@@ -94,16 +114,20 @@
   .form input{font-size:18px;padding:12px}
   .match{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;margin:10px auto}
   .match .col{display:grid;gap:8px;align-content:start}
-  .mitem{background:var(--card);color:var(--ink);box-shadow:none;padding:12px 8px;font-size:18px;border:3px solid transparent;position:relative;min-height:54px}
+  .mitem{background:rgba(255,255,255,.12);color:#fff;box-shadow:none;padding:12px 8px;font-size:18px;border:3px solid transparent;position:relative;min-height:54px}
   .mitem.sel{border-color:var(--gold)}
   .mitem .tag{position:absolute;top:-8px;left:-8px;width:26px;height:26px;border-radius:50%;font-size:15px;line-height:26px;color:#fff}
   .dates{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:1000px;margin:10px auto}
-  .dates span{background:var(--card);border-radius:12px;padding:8px 14px;font-size:20px}
+  .dates span{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:20px}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-inline-start:6px;vertical-align:middle}
+  .hint{background:rgba(255,79,163,.25);border:1px dashed var(--pink);border-radius:14px;padding:8px 12px;margin:6px auto;max-width:520px;font-size:16px}
 </style>
 </head>
 <body>
+<div id="fx"></div>
 <div id="app"></div>
 <div id="cap" class="cap"></div>
+<div id="corner"><div class="cq" id="cq"></div>הצטרפות / חזרה<b id="ccode"></b></div>
 <script>
 "use strict";
 /* ===================== helpers ===================== */
@@ -128,6 +152,7 @@ const show = (...n) => app.replaceChildren(...n);
 const PREFIX = 'mishpacha-game-v1-';
 const FACEAPI_SRC = window.FACEAPI_SRC || 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';
 const FACE_MODELS = window.FACE_MODELS || 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+const PTS = { correct: 100, bonus: 200, survey: 50 };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -135,53 +160,66 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = t => Math.max(0, Math.min(1, t));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const secs = ms => (ms / 1000).toFixed(1);
+const normName = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
+let FAM = store.get(PREFIX + 'fam') || 'יעקבי';
+const gameTitle = () => 'משחק משפחת ' + FAM;
 async function keepAwake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
 function loadImg(src) { return new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
-const QCOL = ['#e74c3c', '#2e86de', '#e1a800', '#27ae60'], QSHP = ['▲', '◆', '●', '■'];
-const PAIRCOL = ['#e74c3c', '#2e86de', '#27ae60', '#8e44ad', '#e67e22', '#16a085', '#d63384', '#6c757d'];
+const QCOL = ['#ff3d6e', '#2f7bff', '#f5a300', '#16c784'], QSHP = ['▲', '◆', '●', '■'];
+const TEAMCOL = ['#ff4d6d', '#3a86ff', '#06d6a0', '#ffb703', '#8338ec', '#fb5607', '#00b4d8', '#ef476f', '#2ec4b6', '#c77dff', '#ff8fab', '#90be6d'];
+const PAIRCOL = ['#ff3d6e', '#2f7bff', '#16c784', '#8b5cf6', '#ff8a00', '#00b4d8', '#d63384', '#6c757d'];
+(function fx() {
+  const fx = $('#fx');
+  [['#ff4fa3', '8%', '10%', 380], ['#2fd6ff', '70%', '15%', 420], ['#ffd84d', '40%', '65%', 360], ['#8b5cf6', '85%', '70%', 300]].forEach(([c, x, y, s], i) =>
+    fx.append(h('div', { class: 'blob', style: `background:${c};left:${x};top:${y};width:${s}px;height:${s}px;animation-delay:${-i * 5}s` })));
+  const em = ['🕎', '🍩', '✨', '⭐', '🎉', '💫', '🪔', '👑'];
+  for (let i = 0; i < 14; i++) fx.append(h('span', { class: 'e', style: `left:${Math.random() * 100}%;animation-duration:${18 + Math.random() * 18}s;animation-delay:${-Math.random() * 30}s;font-size:${24 + Math.random() * 26}px` }, pick(em)));
+})();
 
 /* ===================== rounds ===================== */
 const ROUNDS = {
-  selfie: { title: 'המכבים 👑', desc: 'סלפי זוגי, והמסך מלביש אתכם כגיבורי חנוכה', kind: 'photo', capture: 'user', seconds: 60, guessSec: 20, show: 'costume',
+  selfie: { title: 'המכבים 👑', desc: 'סלפי זוגי, והמסך מלביש אתכם כגיבורי חנוכה', kind: 'photo', capture: 'user', seconds: 55, guessSec: 15, show: 'costume',
     intro: 'סיבוב המכבים! כל זוג מצטלם, ואני מלביש אתכם כמו גיבורי חנוכה. נראה אם תזהו מי מסתתר מתחת לכתר ולקסדה.',
-    prompts: ['סלפי זוגי! שניכם בתמונה, פנים קרוב למצלמה', 'סלפי זוגי עם הפרצוף הכי רציני שלכם', 'סלפי זוגי עם הבעה של "נס גדול היה פה!"'] },
-  quiz: { title: 'שאלות מהירות ⚡', desc: 'שאלות עם 4 תשובות, מי שעונה נכון הכי מהר מקבל הכי הרבה', mode: 'quiz', guessSec: 12,
-    intro: 'שאלות מהירות! ארבע תשובות, רק אחת נכונה. ככל שתענו מהר יותר, תקבלו יותר נקודות. מוכנים?' },
-  voice: { title: 'מי אמר? 🎤', desc: 'עונים בקול, והקול משתנה לגמרי', kind: 'audio', seconds: 60, guessSec: 20, show: 'voice',
+    prompts: ['סלפי זוגי! שניכם בתמונה, פנים קרוב למצלמה', 'סלפי זוגי עם הפרצוף הכי רציני שלכם', 'סלפי זוגי עם הבעה של "נס גדול היה פה!"', 'סלפי זוגי כאילו מצאתם הרגע את פך השמן', 'סלפי זוגי עם פרצוף של מכבים לפני הקרב'] },
+  quiz: { title: 'שאלות מהירות ⚡', desc: 'ארבע תשובות, רק אחת נכונה. יש גם שאלות בונוס!', mode: 'quiz', guessSec: 8,
+    intro: 'שאלות מהירות! ארבע תשובות, רק אחת נכונה. שימו לב לשאלות הבונוס ששוות כפול!' },
+  voice: { title: 'מי אמר? 🎤', desc: 'עונים בקול, והקול משתנה לגמרי', kind: 'audio', seconds: 55, guessSec: 15, show: 'voice',
     intro: 'סיבוב מי אמר! עונים בקול, ואני משנה את הקולות. תקשיבו טוב.',
-    prompts: ['מה האוכל שאתם הכי אוהבים לאכול?', 'לאן הייתם נוסעים מחר אם הייתה לכם חופשה חינם?', 'מה רציתם להיות כשהייתם קטנים?', 'מה הדבר הראשון שאתם עושים בבוקר?', 'מה המאכל הכי טעים בחנוכה, ולמה?'] },
-  body: { title: 'תקריב 🔍', desc: 'מצלמים מקרוב חלק מהפנים או מהיד, וצריך לזהות של מי', kind: 'photo', capture: 'environment', seconds: 45, guessSec: 20, show: 'zoom',
+    prompts: ['מה האוכל שאתם הכי אוהבים לאכול?', 'לאן הייתם נוסעים מחר אם הייתה לכם חופשה חינם?', 'מה רציתם להיות כשהייתם קטנים?', 'ספרו בדיחה קצרה בעשר שניות!', 'מה הדבר הכי שווה שקרה לכם השבוע?', 'צעקו "נס גדול היה פה!" כמו כרוז בשוק'] },
+  body: { title: 'תקריב 🔍', desc: 'מצלמים מקרוב חלק מהפנים או מהיד, וצריך לזהות של מי', kind: 'photo', capture: 'environment', seconds: 40, guessSec: 15, show: 'zoom',
     intro: 'סיבוב התקריב! מצלמים מקרוב מאוד חלק קטן מהפנים או מהיד. התמונה תיפתח לאט לאט.',
-    prompts: ['צלמו מקרוב מאוד את העין של אחד מכם', 'צלמו מקרוב את כף היד של אחד מכם', 'צלמו מקרוב את האוזן של אחד מכם', 'צלמו מקרוב את האף של אחד מכם', 'צלמו מקרוב את החיוך של אחד מכם', 'צלמו מקרוב את האגודל של אחד מכם'] },
-  dates: { title: 'ימי הולדת 🎂', desc: 'כותבים ימי הולדת ויום נישואין, ואז מחברים שמות לתאריכים הכי מהר', kind: 'dates', seconds: 90, guessSec: 75, mode: 'match',
-    intro: 'סיבוב ימי ההולדת! כל זוג כותב את ימי ההולדת ואת יום הנישואין. אחר כך כולם צריכים לחבר כל שם לתאריך שלו. הזוג שמחבר נכון הכי מהר מנצח!',
+    prompts: ['צלמו מקרוב מאוד את העין של אחד מכם', 'צלמו מקרוב את כף היד של אחד מכם', 'צלמו מקרוב את האוזן של אחד מכם', 'צלמו מקרוב את האף של אחד מכם', 'צלמו מקרוב את החיוך של אחד מכם', 'צלמו מקרוב את הגבה של אחד מכם', 'צלמו מקרוב את הנעל של אחד מכם'] },
+  dates: { title: 'ימי הולדת 🎂', desc: 'כותבים ימי הולדת ויום נישואין, ואז מחברים שמות לתאריכים הכי מהר', kind: 'dates', seconds: 85, guessSec: 70, mode: 'match',
+    intro: 'סיבוב ימי ההולדת! כל זוג כותב את ימי ההולדת ואת יום הנישואין. אחר כך כולם מחברים כל שם לתאריך שלו. הזוג שמחבר הכול נכון הכי מהר מקבל בונוס!',
     prompts: ['כתבו את ימי ההולדת שלכם ואת יום הנישואין'] },
-  text: { title: 'מי כתב? ✍️', desc: 'עונים בכתב, וכולם מנחשים מי כתב', kind: 'text', seconds: 60, guessSec: 15, show: 'text',
+  text: { title: 'מי כתב? ✍️', desc: 'עונים בכתב, וכולם מנחשים מי כתב', kind: 'text', seconds: 55, guessSec: 10, show: 'text',
     intro: 'מי כתב? כל זוג כותב תשובה, וכולם מנחשים של מי היא.',
-    prompts: ['מה הדבר הכי מצחיק שקרה לכם השנה?', 'מה הזיכרון הכי טוב שלכם מהילדות?', 'מה המתנה הכי מוזרה שקיבלתם?', 'על מה אתם לא מסוגלים לוותר?', 'איזו פדיחה קטנה קרתה לכם לאחרונה?', 'איזה משפט אתם אומרים הכי הרבה?'] },
-  faces: { title: 'בונים פרצוף 🧩', desc: 'כל זוג מצטלם, הפרצופים מתפרקים, וצריך להרכיב בן אדם אמיתי', kind: 'photo', capture: 'user', seconds: 50, guessSec: 45, mode: 'build',
-    intro: 'בונים פרצוף! אני מפרק את הפרצופים של כולם לעיניים, אף ופה. אתם צריכים להרכיב מהחלקים בן אדם אחד אמיתי.',
+    prompts: ['מה הדבר הכי מצחיק שקרה לכם השנה?', 'מה הזיכרון הכי טוב שלכם מהילדות?', 'תארו את המשפחה בשלוש מילים', 'איזו כותרת תהיה לסרט על החיים שלכם?', 'איזו פדיחה קטנה קרתה לכם לאחרונה?', 'איזה משפט אתם אומרים הכי הרבה?', 'מה הדבר הכי טעים שאכלתם השנה?', 'אם הייתם יכולים לחזור יום אחד אחורה, לאיזה יום?'] },
+  faces: { title: 'בונים פרצוף 🧩', desc: 'כל זוג מצטלם, הפרצופים מתפרקים, וצריך להרכיב בן אדם אמיתי', kind: 'photo', capture: 'user', seconds: 45, guessSec: 40, mode: 'build',
+    intro: 'בונים פרצוף! אני מפרק את הפרצופים של כולם לעיניים, אף ופה. כל זוג מקבל ארבע אפשרויות מכל סוג, וצריך להרכיב בן אדם אחד אמיתי.',
     prompts: ['סלפי זוגי, פנים ישר למצלמה, בלי משקפי שמש'] },
-  reverse: { title: 'הפוך על הפוך 🔄', desc: 'אומרים משפט, והוא מושמע מהסוף להתחלה', kind: 'audio', seconds: 45, guessSec: 20, show: 'voice', effect: 'reverse',
-    intro: 'הפוך על הפוך! אומרים משפט, ואני משמיע אותו מהסוף להתחלה. מי זה?',
-    prompts: ['אמרו בקול: "חג חנוכה שמח לכל המשפחה!"', 'ספרו בקול מאחת עד עשר', 'אמרו את המשפט שאתם הכי אוהבים להגיד', 'שירו שורה משיר חנוכה'] },
-  draw: { title: 'הצייר 🎨', desc: 'מציירים באצבע על הטלפון', kind: 'draw', seconds: 75, guessSec: 15, show: 'draw',
-    intro: 'סיבוב הצייר! מציירים באצבע, ומנחשים מי צייר מה.',
-    prompts: ['ציירו את עצמכם', 'ציירו את המאכל האהוב עליכם', 'ציירו את הבית שלכם', 'ציירו את החיה שהכי דומה לכם', 'ציירו את עצמכם בעיניים עצומות!'] },
-  sketch: { title: 'הסקיצה ✏️', desc: 'הסלפי הופך לציור בעיפרון שמתגלה לאט', kind: 'photo', capture: 'user', seconds: 45, guessSec: 20, show: 'sketch',
-    intro: 'סיבוב הסקיצה! הסלפי שלכם הופך לציור בעיפרון, שמתגלה קו אחרי קו.',
-    prompts: ['סלפי זוגי עם פרצוף מצחיק', 'סלפי זוגי כשאתם מסתכלים הצידה'] },
-  likely: { title: 'מי הכי סביר ש... 🤔', desc: 'הצבעה, ומי שהצביע כמו הרוב מקבל נקודות', mode: 'vote', guessSec: 15,
-    intro: 'מי הכי סביר ש... מצביעים, ומי שבוחר כמו רוב המשפחה מקבל נקודות.',
-    prompts: ['...יאחרו לשמחה משפחתית', '...ישכחו את הטלפון באוטו', '...יאכלו הכי הרבה סופגניות', '...יירדמו ראשונים בערב המשפחתי', '...יספרו את הבדיחה הכי גרועה', '...יגיעו עם הכי הרבה תיקים', '...יזכרו את כל ימי ההולדת במשפחה', '...ינצחו במשחק הזה'] }
+  mimic: { title: 'חיקויים 🎭', desc: 'מחקים קול או דמות, והקול משתנה', kind: 'audio', seconds: 40, guessSec: 15, show: 'voice',
+    intro: 'סיבוב החיקויים! מחקים בקול את מה שמופיע בטלפון, ואני משנה את הקול. מי זה?',
+    prompts: ['חקו תרנגול שמעיר את כל השכונה', 'חקו מוכר בשוק שמוכר סופגניות', 'חקו קריין חדשות שמודיע על נס פך השמן', 'אמרו "חג שמח" בקול של סבא', 'חקו את הצלצול של הטלפון שלכם', 'חקו את החיה שאתם הכי אוהבים'] },
+  draw: { title: 'הצייר 🎨', desc: 'מציירים באצבע על הטלפון, 30 שניות', kind: 'draw', seconds: 30, guessSec: 10, show: 'draw',
+    intro: 'סיבוב הצייר! שלושים שניות לצייר באצבע, ואז מנחשים מי צייר מה.',
+    prompts: ['ציירו את עצמכם', 'ציירו את המאכל האהוב עליכם', 'ציירו סביבון', 'ציירו את יהודה המכבי', 'ציירו את הבית שלכם', 'ציירו את עצמכם בעיניים עצומות!', 'ציירו את המתנה שהייתם רוצים לקבל'] },
+  sketch: { title: 'תנוחות ✏️', desc: 'מצטלמים בתנוחה מצחיקה, והתמונה הופכת לסקיצה', kind: 'photo', capture: 'user', seconds: 40, guessSec: 15, show: 'sketch',
+    intro: 'סיבוב התנוחות! מצטלמים בתנוחה שמופיעה בטלפון, והתמונה הופכת לציור בעיפרון שמתגלה קו אחרי קו.',
+    prompts: ['צלמו את שניכם בתנוחה של יהודה המכבי יוצא לקרב', 'צלמו את שניכם כאילו מצאתם את פך השמן', 'צלמו את שניכם בתנוחה של פסל מפורסם', 'צלמו את שניכם כאילו אתם מנצחים במשחק הזה'] },
+  likely: { title: 'סקר משפחתי 🤔', desc: 'מי הכי סביר ש...? מי שהצביע כמו הרוב מקבל 50 נקודות', mode: 'vote', guessSec: 10,
+    intro: 'סקר משפחתי! מצביעים מי הכי סביר ש... ומי שבוחר כמו רוב המשפחה מקבל חמישים נקודות.',
+    prompts: ['...יאחרו לשמחה משפחתית', '...ישכחו את הטלפון באוטו', '...יאכלו הכי הרבה סופגניות', '...יירדמו ראשונים בערב המשפחתי', '...יספרו את הבדיחה הכי גרועה', '...יגיעו עם הכי הרבה תיקים',
+      '...יזכרו את כל ימי ההולדת במשפחה', '...ינצחו במשחק הזה', '...ישרפו את הלביבות', '...יאכלו סופגנייה בלי ללכלך את הפנים', '...יהיו הראשונים לשיר בהדלקה', '...יאבדו את המפתחות',
+      '...יצחקו הכי חזק מבדיחה', '...יצלמו הכי הרבה תמונות הערב', '...יגיעו בדיוק בזמן', '...יארגנו את המפגש המשפחתי הבא'] }
 };
-const ROUND_ORDER = ['selfie', 'quiz', 'voice', 'body', 'dates', 'text', 'faces', 'reverse', 'draw', 'sketch', 'likely'];
-// first answer is the correct one; the order is shuffled in the game
+const ROUND_ORDER = ['selfie', 'quiz', 'voice', 'body', 'dates', 'text', 'faces', 'mimic', 'draw', 'sketch', 'likely'];
+// first answer is the correct one; options are shuffled in the game
 const QUIZ = [
   ['כמה נרות דולקים בחנוכייה בלילה השמיני, כולל השמש?', '9', '8', '10', '7'],
   ['באיזה תאריך מתחילה חנוכה?', 'כ"ה בכסלו', 'י"ד באדר', 'ט"ו בשבט', 'א\' בתשרי'],
@@ -193,11 +231,15 @@ const QUIZ = [
   ['איזו ברכה מברכים רק בלילה הראשון של חנוכה?', 'שהחיינו', 'שעשה ניסים', 'להדליק נר חנוכה', 'המוציא'],
   ['באיזה בית מקדש קרה נס פך השמן?', 'השני', 'הראשון', 'השלישי', 'במשכן בשילה'],
   ['איזה מהמועדים האלה מגיע הכי קרוב אחרי חנוכה?', 'ט"ו בשבט', 'פורים', 'פסח', 'ל"ג בעומר'],
+  ['כמה ימים חוגגים את חנוכה?', '8', '7', '9', '10'],
+  ['איך קוראים לנר שמדליקים בעזרתו את שאר הנרות?', 'שמש', 'מדליק', 'שומר', 'ראשון'],
   ['כמה ספרים יש בחומש?', '5', '4', '6', '7'],
   ['כמה חודשים יש בשנה מעוברת?', '13', '12', '14', '11'],
   ['כמה זה 7 × 8?', '56', '54', '63', '48'],
+  ['כמה זה 9 × 6?', '54', '56', '45', '63'],
   ['כמה זה 15 + 27?', '42', '32', '41', '52'],
   ['כמה זה 100 פחות 37?', '63', '73', '67', '53'],
+  ['איזה מספר חסר: 2, 4, 6, ?, 10', '8', '7', '9', '12'],
   ['כמה רגליים יש לעכביש?', '8', '6', '10', '4'],
   ['כמה דקות יש בשעה וחצי?', '90', '60', '100', '150'],
   ['איזה צבע יוצא מערבוב כחול וצהוב?', 'ירוק', 'סגול', 'כתום', 'חום'],
@@ -207,7 +249,7 @@ const QUIZ = [
   ['איזה מאכל הכי מזוהה עם חנוכה?', 'סופגניות', 'אוזני המן', 'מצות', 'חמין']
 ];
 
-/* ===================== host: sound engine (all original, synthesized) ===================== */
+/* ===================== host: sound engine (original, synthesized live) ===================== */
 const SND = { ctx: null, master: null, music: null, sfx: null, musicOn: true, track: null, step: 0, next: 0, timer: null, drone: null, tension: 0 };
 const MIDI = n => 440 * Math.pow(2, (n - 69) / 12);
 function sndInit(ctx) {
@@ -245,6 +287,13 @@ function kick(t, vol = 0.55, dest = SND.music) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
   o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.35);
 }
+function taiko(t, vol = 0.6) {
+  const c = SND.ctx; if (!c) return; const o = c.createOscillator(); const g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.25);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+  o.connect(g); g.connect(SND.music); o.start(t); o.stop(t + 0.65);
+  noise(t, 0.12, { vol: vol * 0.25, freq: 600, type: 'lowpass' });
+}
 const hat = (t, vol = 0.05) => noise(t, 0.05, { vol, freq: 8000 });
 const snare = (t, vol = 0.18) => { noise(t, 0.16, { vol, freq: 1800, type: 'bandpass' }); tone(t, 50, 0.08, { type: 'triangle', vol: vol * 0.6 }); };
 const click = (t, hi, vol = 0.08) => tone(t, hi ? 96 : 91, 0.03, { type: 'sine', vol, attack: 0.001, release: 0.02 });
@@ -266,7 +315,15 @@ const TRACKS = {
     if (b % 4 === 0) tone(t, ch[0] - 24, 0.25, { type: 'triangle', vol: 0.22 });
     if (b === 0 || b === 10) kick(t, 0.32); if (b % 4 === 2) hat(t, 0.03);
   } },
-  suspense: { bpm: 84, steps: 64, drone: 33, play(s, t) {
+  task2: { bpm: 122, steps: 32, play(s, t) {
+    const b = s % 16, bar = Math.floor(s / 16);
+    const notes = bar ? [67, 71, 74, 79, 74, 71, 67, 62] : [69, 72, 76, 81, 76, 72, 69, 64];
+    if (b % 2 === 0) tone(t, notes[b / 2], 0.09, { type: 'triangle', vol: 0.11, attack: 0.002, release: 0.05 });
+    if (b % 4 === 0) tone(t, notes[0] - 24, 0.2, { type: 'triangle', vol: 0.22 });
+    if (b === 4 || b === 12) noise(t, 0.12, { vol: 0.12, freq: 1300, type: 'bandpass' });
+    if (b === 0 || b === 8) kick(t, 0.3); hat(t, 0.015);
+  } },
+  suspense: { bpm: 84, steps: 64, drone: 33, tense: true, play(s, t) {
     const T = SND.tension, b = s % 16, bar = Math.floor(s / 16);
     const pads = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
     if (b === 0) pads[bar].forEach(n => tone(t, n, 2.2, { type: 'sine', vol: 0.05 + T * 0.03, attack: 0.4, release: 0.8 }));
@@ -275,12 +332,34 @@ const TRACKS = {
     if (T > 0.7 && b % 2 === 1) hat(t, 0.02 + T * 0.02);
     if (T > 0.85 && b % 4 === 2) tone(t, 81 + (bar % 2), 0.08, { type: 'square', vol: 0.03, cutoff: 3000 });
   } },
-  quiz: { bpm: 132, steps: 32, play(s, t) {
+  drama1: { bpm: 138, steps: 64, tense: true, play(s, t) { // action ostinato in D minor
     const T = SND.tension, b = s % 16, bar = Math.floor(s / 16);
-    const bass = [45, 45, 48, 50][Math.floor(b / 4)] + (bar ? 2 : 0);
-    if (b % 2 === 0) tone(t, bass - 12, 0.12, { type: 'square', vol: 0.09, cutoff: 900 });
-    if (b % 4 === 0) kick(t, 0.38); if (b % 4 === 2) snare(t, 0.06); hat(t, 0.015 + T * 0.02);
-    if (b % 8 === 6) tone(t, 76 + bar * 2, 0.08, { type: 'square', vol: 0.03, cutoff: 3500 });
+    const roots = [50, 46, 48, 45], r = roots[bar];
+    const off = [0, 0, 12, 0, 7, 0, 12, 0, 0, 0, 12, 0, 7, 0, 10, 7];
+    tone(t, r + off[b], 0.09, { type: 'sawtooth', vol: 0.035 + T * 0.02, cutoff: 1300 + T * 1200, attack: 0.003, release: 0.04 });
+    if (b === 0) [r, r + 3 + (bar === 3 ? 1 : 0), r + 7].forEach(n => tone(t, n + 12, 0.55, { type: 'sawtooth', vol: 0.06, cutoff: 1700 }));
+    if ([0, 3, 6, 10].includes(b)) taiko(t, 0.45 + T * 0.25);
+    if (b === 12 || b === 14) tone(t, 38, 0.2, { type: 'triangle', vol: 0.28 });
+    if (T > 0.55) hat(t, 0.02 + T * 0.02);
+  } },
+  drama2: { bpm: 92, steps: 64, tense: true, play(s, t) { // chromatic rising tension
+    const T = SND.tension, b = s % 16, bar = Math.floor(s / 16);
+    if (b % 2 === 0) tone(t, 33 + bar, 0.14, { type: 'square', vol: 0.1, cutoff: 500 });
+    const arp = [0, 3, 7, 12, 15, 12, 7, 3];
+    tone(t, 57 + bar + arp[b % 8], 0.1, { type: 'sine', vol: 0.06 + T * 0.03, attack: 0.003 });
+    if (b === 0 || b === 3 || b === 8 || b === 11) kick(t, 0.3 + T * 0.2);
+    if (bar === 3 && b === 4) noise(t, 1.6, { vol: 0.12, freq: 3000, attack: 1.4, curve: 'lin' });
+    if (T > 0.6 && b % 2) hat(t, 0.03);
+  } },
+  drama3: { bpm: 108, steps: 64, tense: true, play(s, t) { // epic choir & brass
+    const T = SND.tension, b = s % 16, bar = Math.floor(s / 16);
+    const pads = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]];
+    if (b === 0) pads[bar].forEach(n => { tone(t, n, 2.3, { type: 'sine', vol: 0.045, attack: 0.5, release: 0.8 }); tone(t, n + 12, 2.3, { type: 'triangle', vol: 0.02, attack: 0.6, release: 0.8 }); });
+    const mel = [[69,,72,,76,,74,72,71,,,,69,,,,], [65,,69,,72,,71,69,67,,,,65,,,,], [67,,71,,74,,72,71,69,,,,67,,,,], [68,,71,,76,,74,71,68,,,,64,,,,]][bar];
+    if (mel[b]) tone(t, mel[b], 0.26, { type: 'sawtooth', vol: 0.05, cutoff: 2100 });
+    if (b === 0 || b === 8) taiko(t, 0.55);
+    if (bar === 3 && b >= 12) tone(t, 33, 0.12, { type: 'triangle', vol: 0.3 });
+    if (T > 0.6 && b % 4 === 2) snare(t, 0.07);
   } },
   board: { bpm: 116, steps: 32, play(s, t) {
     const b = s % 16, bar = Math.floor(s / 16);
@@ -290,6 +369,9 @@ const TRACKS = {
     if (b % 2 === 0) snare(t, b % 4 === 0 ? 0.08 : 0.04); if (b === 0 || b === 8) kick(t, 0.35);
   } }
 };
+const DRAMAS = ['drama1', 'suspense', 'drama2', 'drama3'];
+let dramaIdx = Math.floor(Math.random() * 4);
+function nextDrama() { setTrack(DRAMAS[dramaIdx++ % DRAMAS.length]); }
 function setTrack(name) {
   if (!SND.ctx || SND.track === name) return;
   SND.track = name; SND.step = 0; SND.next = SND.ctx.currentTime + 0.08;
@@ -307,7 +389,7 @@ function setTrack(name) {
     if (!SND.musicOn) { SND.next = c.currentTime + 0.05; return; }
     while (SND.next < c.currentTime + 0.15) {
       try { tr.play(SND.step % tr.steps, SND.next); } catch (e) { console.warn(e); }
-      const bpm = name === 'suspense' ? tr.bpm + SND.tension * 64 : tr.bpm;
+      const bpm = tr.tense ? tr.bpm * (1 + 0.4 * SND.tension) : tr.bpm;
       SND.next += 60 / bpm / 4; SND.step++;
     }
   }, 30);
@@ -318,8 +400,9 @@ const SFX = {
   now() { return SND.ctx ? SND.ctx.currentTime + 0.01 : 0; },
   pop() { if (!SND.ctx) return; tone(this.now(), 79, 0.09, { type: 'sine', vol: 0.25, dest: SND.sfx, slideTo: 91 }); },
   join() { if (!SND.ctx) return; const t = this.now(); tone(t, 76, 0.12, { type: 'sine', vol: 0.22, dest: SND.sfx }); tone(t + 0.12, 83, 0.2, { type: 'sine', vol: 0.22, dest: SND.sfx }); },
-  beep(last) { if (!SND.ctx) return; tone(this.now(), last ? 88 : 81, last ? 0.4 : 0.1, { type: 'square', vol: 0.08, dest: SND.sfx, cutoff: 3000 }); },
+  beep() { if (!SND.ctx) return; tone(this.now(), 81, 0.1, { type: 'square', vol: 0.08, dest: SND.sfx, cutoff: 3000 }); },
   whoosh() { if (!SND.ctx) return; noise(this.now(), 0.6, { vol: 0.25, freq: 900, type: 'bandpass', dest: SND.sfx, attack: 0.3, curve: 'lin' }); },
+  bonus() { if (!SND.ctx) return; const t = this.now(); [84, 88, 91, 96, 100].forEach((n, i) => tone(t + i * 0.07, n, 0.25, { type: 'sine', vol: 0.18, dest: SND.sfx })); noise(t, 0.8, { vol: 0.1, freq: 7000, dest: SND.sfx }); },
   drumroll(sec = 2.2) {
     if (!SND.ctx) return sleep(sec * 1000);
     const t0 = this.now(), n = Math.floor(sec * 22);
@@ -398,7 +481,7 @@ function cropPart(img, box, outW, outH) {
   const c = document.createElement('canvas'); c.width = outW; c.height = outH;
   const x = c.getContext('2d'); x.fillStyle = '#d9b08c'; x.fillRect(0, 0, outW, outH);
   x.drawImage(img, cx - w / 2, cy - hh / 2, w, hh, 0, 0, outW, outH);
-  return c.toDataURL('image/jpeg', 0.82);
+  return c.toDataURL('image/jpeg', 0.8);
 }
 function faceParts(img, pts) {
   const g = faceGeom(pts), pad = g.fw * 0.06;
@@ -499,8 +582,8 @@ function drawCostumes(ctx, item, scale) {
 /* ===================== home ===================== */
 function showHome() {
   show(h('div', { class: 'center' },
-    h('div', { class: 'huge' }, '🕎'),
-    h('h1', {}, 'משחק המשפחה'),
+    h('div', { class: 'huge popin' }, '🕎'),
+    h('h1', {}, gameTitle()),
     h('p', {}, 'מסך אחד גדול (טלוויזיה או מחשב), וכל זוג משחק מהטלפון שלו'),
     h('div', { class: 'big-btns' },
       h('button', { onclick: () => startHost() }, '📺 פתחו מסך ראשי'),
@@ -519,8 +602,9 @@ function askCode() {
    HOST
    ====================================================== */
 const H = { peer: null, code: null, teams: new Map(), order: [], plan: [], ri: -1, phase: 'lobby', subs: new Map(), items: [], ii: -1,
-  guesses: new Map(), votes: new Map(), builds: new Map(), answers: new Map(), matches: new Map(), timer: null, raf: null, actx: null, lastMsg: null,
-  deadline: 0, total: 1, view: null, round: null, auto: null, everOpen: false, rc: null, lastSec: null, leader: null };
+  guesses: new Map(), votes: new Map(), builds: new Map(), answers: new Map(), matches: new Map(), puzzles: new Map(), mpuzzles: new Map(),
+  timer: null, raf: null, actx: null, lastMsg: null, deadline: 0, total: 1, view: null, round: null, auto: null, decoyT: null,
+  everOpen: false, rc: null, lastSec: null, leader: null, bonusNow: false };
 
 function startHost(reuseCode) {
   keepAwake();
@@ -535,7 +619,7 @@ function startHost(reuseCode) {
   if (!reuseCode) setTimeout(() => { if (H.peer === peer && !peer.open && !H.everOpen) hostError('timeout'); }, 12000);
   peer.on('open', () => {
     const first = !H.everOpen; H.everOpen = true;
-    if (!reuseCode) { H.view = viewLobby; H.view(); setTrack('lobby'); if (first) say('ברוכים הבאים למשחק המשפחה! סרקו את הברקוד והצטרפו.'); faceLoad(); }
+    if (!reuseCode) { H.view = viewLobby; H.view(); setTrack('lobby'); setupCorner(); if (first) say('ברוכים הבאים ל' + gameTitle() + '! סרקו את הברקוד והצטרפו.'); faceLoad(); }
   });
   peer.on('error', e => {
     if (e.type === 'unavailable-id') { peer.destroy(); if (H.everOpen) setTimeout(() => startHost(H.code), 3000); else startHost(); }
@@ -548,6 +632,13 @@ function startHost(reuseCode) {
     conn.on('close', () => { for (const t of H.teams.values()) if (t.conn === conn) { t.online = false; t.conn = null; } refresh(); });
   });
 }
+function joinUrl() { return location.origin + location.pathname + '?join=' + H.code; }
+function setupCorner() {
+  const cq = $('#cq'); cq.replaceChildren();
+  try { new QRCode(cq, { text: joinUrl(), width: 86, height: 86 }); } catch {}
+  $('#ccode').textContent = H.code;
+}
+function cornerVisible(on) { $('#corner').style.display = on ? 'block' : 'none'; }
 function hostReconnect() {
   clearTimeout(H.rc);
   H.rc = setTimeout(() => {
@@ -568,6 +659,7 @@ const teamByConn = c => [...H.teams.values()].find(t => t.conn === c);
 const onlineTeams = () => H.order.map(id => H.teams.get(id)).filter(t => t.online);
 const allTeams = () => H.order.map(id => H.teams.get(id));
 const tname = id => (H.teams.get(id) || {}).name || '?';
+const tcol = id => (H.teams.get(id) || {}).color || '#555';
 function recordRT(t, ms) { t.rt = (t.rt || 0) + ms; t.rn = (t.rn || 0) + 1; }
 function send(t, msg) { if (t && t.conn && t.conn.open) { try { t.conn.send(msg); } catch (e) { console.warn(e); } } }
 function personalize(msg, t) {
@@ -575,7 +667,7 @@ function personalize(msg, t) {
   if (m._deadline) { m.sec = Math.max(0, (m._deadline - Date.now()) / 1000); delete m._deadline; }
   if (m.t === 'task' && H.subs.has(t.id)) return { t: 'wait', text: 'נשלח! ✔ מחכים לשאר הזוגות' };
   if (m.t === 'guess') {
-    if (H.guesses.has(t.id)) return { t: 'wait', text: 'עניתם! ✔ מחכים לשאר' };
+    if (H.guesses.has(t.id)) return { t: 'wait', text: 'נשלח! ✔ התשובה תתגלה על המסך' };
     m.mine = m.owner === t.id; delete m.owner;
     m.options = m.options.filter(o => o.id !== t.id);
   }
@@ -585,6 +677,7 @@ function personalize(msg, t) {
     if (H.builds.has(t.id)) return { t: 'wait', text: 'נשלח! ✔ מחכים לשאר' };
     if (!H.puzzles.get(t.id)) H.puzzles.set(t.id, makePuzzle(t.id));
     const p = H.puzzles.get(t.id);
+    if (!p) return { t: 'wait', text: 'תסתכלו על המסך 👀' };
     m.parts = {}; for (const ty of ['eyes', 'nose', 'mouth']) m.parts[ty] = p.opts[ty].map(i => ({ id: i, src: H.pool[i].parts[ty] }));
   }
   if (m.t === 'match') {
@@ -603,13 +696,15 @@ function hostOnData(conn, m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'hello') {
     let t = m.teamId && H.teams.get(m.teamId);
+    const nm = String(m.name || '').trim().slice(0, 24);
+    if (!t && nm) t = allTeams().find(x => normName(x.name) === normName(nm)); // rejoin from a new phone by the same name
     if (!t) {
-      t = { id: uid(), name: String(m.name || 'זוג').trim().slice(0, 24) || 'זוג', score: 0, rt: 0, rn: 0 };
+      t = { id: uid(), name: nm || 'זוג', score: 0, rt: 0, rn: 0, color: TEAMCOL[H.order.length % TEAMCOL.length] };
       H.teams.set(t.id, t); H.order.push(t.id);
       SFX.join(); if (H.phase === 'lobby') say(t.name + ' הצטרפו למשחק!');
-    }
+    } else if (!t.online && H.phase !== 'lobby') say(t.name + ' חזרו למשחק!');
     t.conn = conn; t.online = true;
-    send(t, { t: 'welcome', teamId: t.id, name: t.name });
+    send(t, { t: 'welcome', teamId: t.id, name: t.name, color: t.color, fam: FAM });
     send(t, H.lastMsg ? personalize(H.lastMsg, t) : { t: 'wait', text: 'אתם בפנים! 🎉 מחכים שכולם יצטרפו...' });
     refresh(); return;
   }
@@ -627,19 +722,17 @@ function hostOnData(conn, m) {
       sub.people = (Array.isArray(d.people) ? d.people : []).slice(0, 2).map(p => ({ name: clean(p && p.name), date: clean(p && p.date) })).filter(p => p.name && p.date);
       sub.anniv = clean(d.anniv); sub.ready = Promise.resolve();
       if (!sub.people.length && !sub.anniv) sub.failed = true;
-    } else { sub.text = String(m.data || '').slice(0, 160); sub.ready = Promise.resolve(); }
+    } else { sub.kind = 'text'; sub.text = String(m.data || '').slice(0, 160); sub.ready = Promise.resolve(); }
     H.subs.set(t.id, sub); SFX.pop();
     send(t, { t: 'wait', text: 'נשלח! ✔ מחכים לשאר הזוגות' });
     updateCounts(); return;
   }
-  if (m.t === 'guess' && H.phase === 'guess') {
+  if (m.t === 'guess' && H.phase === 'guess' && !H.guesses.has(t.id)) {
     const it = H.items[H.ii];
-    if (t.id !== it.owner && !H.guesses.has(t.id)) {
-      H.guesses.set(t.id, { pick: m.pick, at: now }); SFX.pop();
-      send(t, { t: 'wait', text: 'עניתם! ✔ התשובה תתגלה על המסך' });
-      updateCounts();
-    }
-    return;
+    // the owner's tap is only a disguise, so nobody can tell whose item it is
+    H.guesses.set(t.id, t.id === it.owner ? { decoy: true, at: now } : { pick: m.pick, at: now }); SFX.pop();
+    send(t, { t: 'wait', text: 'נשלח! ✔ התשובה תתגלה על המסך' });
+    updateCounts(); return;
   }
   if (m.t === 'answer' && H.phase === 'quiz' && !H.answers.has(t.id)) {
     const i = Number(m.i); if (!(i >= 0 && i < 4)) return;
@@ -660,7 +753,7 @@ function hostOnData(conn, m) {
     updateCounts(); return;
   }
   if (m.t === 'match' && H.phase === 'match' && !H.matches.has(t.id) && m.pairs && typeof m.pairs === 'object') {
-    const p = H.mpuzzles.get(t.id); if (!p) return;
+    if (!H.mpuzzles.get(t.id)) return;
     H.matches.set(t.id, { pairs: m.pairs, at: now }); SFX.pop();
     send(t, { t: 'wait', text: 'נשלח! ✔ התשובה תתגלה על המסך' });
     updateCounts();
@@ -672,95 +765,120 @@ function toArrayBuffer(d) {
   return new ArrayBuffer(0);
 }
 
-/* ---------- timers ---------- */
+/* ---------- timers & host controls ---------- */
 function startTick(fn) {
   clearInterval(H.timer); H.lastSec = null;
   H.timer = setInterval(() => { updateTimer(); fn(); }, 200);
   updateTimer();
 }
-function stopTick() { clearInterval(H.timer); H.timer = null; cancelAnimationFrame(H.raf); clearTimeout(H.auto); }
+function stopTick() { clearInterval(H.timer); H.timer = null; cancelAnimationFrame(H.raf); clearTimeout(H.auto); clearTimeout(H.decoyT); }
 function updateTimer() {
   const left = Math.max(0, H.deadline - Date.now()), sec = Math.ceil(left / 1000);
   const el = $('#timer'); if (el) { el.textContent = sec; el.classList.toggle('hurry', sec <= 5); }
   const bar = $('#tbar'); if (bar) bar.style.width = (100 * left / H.total) + '%';
   SND.tension = clamp01(1 - left / H.total);
   if (H.timer && sec !== H.lastSec) {
-    if (sec <= 5 && sec > 0 && H.lastSec !== null) SFX.beep(false);
+    if (sec <= 5 && sec > 0 && H.lastSec !== null) SFX.beep();
     if (sec === 10 && H.lastSec !== null && (H.phase === 'task' || H.phase === 'match')) say('עשר שניות!');
     H.lastSec = sec;
   }
 }
-function timerEls() { return [h('div', { class: 'timer', id: 'timer' }, ''), h('div', { class: 'bar' }, h('i', { id: 'tbar' }))]; }
+function tellTime() {
+  if (H.lastMsg && H.lastMsg._deadline) H.lastMsg._deadline = H.deadline;
+  const sec = Math.max(0, (H.deadline - Date.now()) / 1000);
+  for (const t of H.teams.values()) send(t, { t: 'time', sec });
+}
+function shorten() { if (!H.timer) return; H.deadline = Math.max(Date.now() + 1500, H.deadline - 5000); tellTime(); updateTimer(); }
+function finishNow() { if (!H.timer) return; H.deadline = Date.now(); tellTime(); }
+function skip() {
+  if (!H.timer && !['reveal', 'intro'].includes(H.phase)) return;
+  try { currentVoice && currentVoice.stop(); } catch {}
+  const ph = H.phase; stopTick();
+  broadcast({ t: 'wait', text: 'דילגנו ⏭️', big: '⏭️' });
+  if (ph === 'guess' || (ph === 'reveal' && H.items && H.round && !H.round.R.mode)) return nextItem();
+  if (ph === 'quiz') return nextQuiz();
+  if (ph === 'vote') return nextVote();
+  if (ph === 'intro') return nextRound();
+  return showBoard();
+}
+function timerEls() {
+  return [h('div', { class: 'timer', id: 'timer' }, ''), h('div', { class: 'bar' }, h('i', { id: 'tbar' })),
+    h('div', { class: 'flex ctrls' },
+      h('button', { class: 'ghost tiny', onclick: shorten }, '⏩ קצרו ב-5 שניות'),
+      h('button', { class: 'ghost tiny', onclick: finishNow }, '⏹️ סיימו עכשיו'),
+      h('button', { class: 'ghost tiny', onclick: skip }, '⏭️ דלגו'))];
+}
 function updateCounts() {
   const box = $('#done'); if (!box) return;
   const map = { task: H.subs, guess: H.guesses, vote: H.votes, build: H.builds, quiz: H.answers, match: H.matches }[H.phase];
   if (!map) return;
-  let need = allTeams();
-  if (H.phase === 'guess') { const it = H.items[H.ii]; need = need.filter(t => t.id !== it.owner); }
-  // shows only WHO answered, never whether they were right
-  box.replaceChildren(...need.map(t => h('span', { class: 'chip' + (map.has(t.id) ? ' ok' : '') + (t.online ? '' : ' off') }, (map.has(t.id) ? '✋ ' : '⏳ ') + t.name)));
+  // shows only WHO answered, never whether they were right; the owner appears like everyone else
+  box.replaceChildren(...allTeams().map(t => h('span', { class: 'chip' + (map.has(t.id) ? ' ok' : '') + (t.online ? '' : ' off'), style: '--tc:' + t.color }, (map.has(t.id) ? '✋ ' : '⏳ ') + t.name)));
 }
 function topBar() {
-  const r = H.round && H.ri < H.plan.length ? `סיבוב ${H.ri + 1} מתוך ${H.plan.length}` : '';
+  const r = H.round && H.ri < H.plan.length ? `סיבוב ${H.ri + 1} מתוך ${H.plan.length}` : gameTitle();
   return h('div', { class: 'top' }, h('span', {}, r),
     h('span', { class: 'flex' },
       h('button', { class: 'ghost tiny', title: 'מוזיקה', onclick: e => { musicToggle(!SND.musicOn); e.target.textContent = SND.musicOn ? '🎵' : '🔇'; } }, SND.musicOn ? '🎵' : '🔇'),
       h('button', { class: 'ghost tiny', title: 'קריין', onclick: e => { NAR.on = !NAR.on; if (!NAR.on) try { speechSynthesis.cancel(); } catch {} e.target.textContent = NAR.on ? '🎙️' : '🤐'; } }, NAR.on ? '🎙️' : '🤐'),
       h('span', {}, 'קוד: ' + H.code)));
 }
+function bonusBanner() { return H.bonusNow ? h('div', { class: 'bonus' }, '⭐ שאלת בונוס! ' + PTS.bonus + ' נקודות ⭐') : null; }
 
 /* ---------- lobby ---------- */
 function viewLobby() {
-  const url = location.origin + location.pathname + '?join=' + H.code;
+  cornerVisible(false);
   const qr = h('div', { id: 'qr' });
   const checks = ROUND_ORDER.map(k => h('label', {}, h('input', { type: 'checkbox', value: k, checked: !H.planPick || H.planPick.includes(k), onchange: savePick }),
     h('span', {}, h('b', {}, ROUNDS[k].title), ' — ', ROUNDS[k].desc)));
   const teams = allTeams();
+  const famIn = h('input', { value: FAM, maxlength: 20, style: 'max-width:220px;font-size:18px;padding:8px 12px' });
+  famIn.addEventListener('input', () => { FAM = famIn.value.trim() || 'יעקבי'; store.set(PREFIX + 'fam', FAM); $('#ttl').textContent = '🕎 ' + gameTitle(); document.title = gameTitle(); });
   show(h('div', { class: 'center', style: 'max-width:1150px' }, topBar(),
-    h('h1', {}, '🕎 משחק המשפחה'),
-    h('div', { class: 'lobby' },
+    h('h1', { id: 'ttl' }, '🕎 ' + gameTitle()),
+    h('div', { class: 'flex' }, h('span', {}, 'שם המשפחה:'), famIn),
+    h('div', { class: 'lobby', style: 'margin-top:14px' },
       h('div', { class: 'card' }, h('h3', {}, 'סרקו כדי להצטרף'),
-        location.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? h('p', { style: 'color:#ff9b9b' }, '⚠️ המסך לא פתוח מאתר אינטרנט מאובטח, ולכן הברקוד לא יעבוד בטלפונים.') : null,
-        qr, h('div', { class: 'code' }, H.code), h('div', { class: 'small' }, url),
+        location.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? h('p', { style: 'color:#ff9bb0' }, '⚠️ המסך לא פתוח מאתר אינטרנט מאובטח, ולכן הברקוד לא יעבוד בטלפונים.') : null,
+        qr, h('div', { class: 'code' }, H.code), h('div', { class: 'small' }, joinUrl()),
         h('h3', {}, `הצטרפו (${teams.length})`),
-        h('div', { class: 'chips' }, teams.length ? teams.map(t => h('span', { class: 'chip popin' + (t.online ? '' : ' off') }, t.name)) : h('p', {}, 'מחכים לזוג הראשון...')),
+        h('div', { class: 'chips' }, teams.length ? teams.map(t => h('span', { class: 'chip on popin' + (t.online ? '' : ' off'), style: '--tc:' + t.color }, t.name)) : h('p', {}, 'מחכים לזוג הראשון...')),
         h('p', { class: 'small', id: 'narstatus' }, narStatus()),
         h('button', { class: 'ghost tiny', onclick: () => say('בדיקה, בדיקה. שומעים אותי?') }, 'בדיקת קריין')),
       h('div', { class: 'card rounds' }, h('h3', {}, 'אילו סיבובים לשחק?'), checks,
         h('div', { style: 'margin-top:16px' }, h('button', { onclick: startGame, disabled: teams.length < 2 }, teams.length < 2 ? 'צריך לפחות 2 זוגות' : 'יאללה, מתחילים! ▶')))
     )));
-  try { new QRCode(qr, { text: url, width: 220, height: 220 }); } catch { qr.textContent = url; }
+  try { new QRCode(qr, { text: joinUrl(), width: 220, height: 220 }); } catch { qr.textContent = joinUrl(); }
 }
 function savePick() { const el = document.querySelectorAll('.rounds input'); if (el.length) H.planPick = [...el].filter(i => i.checked).map(i => i.value); }
 function startGame() {
   savePick();
   H.plan = H.planPick && H.planPick.length ? H.planPick : ROUND_ORDER;
   try { H.actx.resume(); } catch {}
-  faceLoad();
+  faceLoad(); cornerVisible(true);
   H.ri = -1; nextRound();
 }
 
 /* ---------- round flow ---------- */
 function nextRound() {
-  stopTick();
+  stopTick(); H.bonusNow = false;
   H.ri++;
   if (H.ri >= H.plan.length) return finalScreen();
   const key = H.plan[H.ri], R = ROUNDS[key];
   H.round = { key, R, prompt: R.prompts ? pick(R.prompts) : '' };
-  H.phase = 'intro'; setTrack('task'); SFX.whoosh();
+  H.phase = 'intro'; setTrack(H.ri % 2 ? 'task2' : 'task'); SFX.whoosh();
   broadcast({ t: 'wait', text: 'מתכוננים לסיבוב: ' + R.title, big: R.title.split(' ').pop() });
   const go = () => R.mode === 'vote' ? startVoteRound() : R.mode === 'quiz' ? startQuiz() : startTask();
   show(h('div', { class: 'center' }, topBar(), h('div', { class: 'huge popin' }, R.title.split(' ').pop()), h('h1', {}, R.title), h('h2', {}, R.desc),
-    h('button', { onclick: go }, 'התחילו ▶')));
+    h('div', { class: 'flex' }, h('button', { onclick: go }, 'התחילו ▶'), h('button', { class: 'ghost', onclick: skip }, '⏭️ דלגו על הסיבוב'))));
   say(R.intro);
 }
 function startTask() {
   const R = H.round.R;
-  H.subs = new Map(); H.phase = 'task'; setTrack('task');
+  H.subs = new Map(); H.phase = 'task'; setTrack(H.ri % 2 ? 'task2' : 'task');
   H.total = R.seconds * 1000; H.deadline = Date.now() + H.total;
   broadcast({ t: 'task', kind: R.kind, capture: R.capture, prompt: H.round.prompt, title: R.title, _deadline: H.deadline });
-  show(h('div', { class: 'center' }, topBar(), h('h1', {}, R.title), h('div', { class: 'quote' }, H.round.prompt), ...timerEls(),
-    h('div', { class: 'chips', id: 'done' }), h('button', { class: 'ghost', onclick: endTask }, 'מספיק, ממשיכים ←')));
+  show(h('div', { class: 'center' }, topBar(), h('h1', {}, R.title), h('div', { class: 'quote' }, H.round.prompt), ...timerEls(), h('div', { class: 'chips', id: 'done' })));
   updateCounts(); updateTimer();
   say('קדימה! יש לכם ' + R.seconds + ' שניות.');
   startTick(() => {
@@ -781,8 +899,7 @@ async function endTask() {
   if (R.mode === 'build') return prepareBuild(good);
   if (R.mode === 'match') return prepareMatch(good);
   for (const s of good) {
-    s.effect = R.effect || pick(['deep', 'chipmunk', 'robot']);
-    if (s.buffer && s.effect === 'reverse') s.playBuf = reverseBuffer(s.buffer);
+    s.effect = pick(['deep', 'chipmunk', 'robot']);
     if (s.kind === 'photo' && R.show === 'costume') {
       const faces = await detectFaces(s.img);
       const list = shuffle(Object.keys(COSTUMES));
@@ -791,18 +908,13 @@ async function endTask() {
     }
     if (s.kind === 'photo' && R.show === 'sketch') s.sketch = sketchPrep(s.img);
   }
-  await sleep(500);
+  await sleep(400);
   H.items = shuffle(good);
   if (!H.items.length) return noAnswers();
   H.ii = -1; nextItem();
 }
 function noAnswers() {
   show(h('div', { class: 'center' }, h('h2', {}, 'לא התקבלו מספיק תשובות בסיבוב הזה 🤷'), h('button', { onclick: showBoard }, 'לטבלה ←')));
-}
-function reverseBuffer(buf) {
-  const out = H.actx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
-  for (let ch = 0; ch < buf.numberOfChannels; ch++) { const a = buf.getChannelData(ch), b = out.getChannelData(ch); for (let i = 0, n = a.length; i < n; i++) b[i] = a[n - 1 - i]; }
-  return out;
 }
 
 /* ---------- guessing (whose is it?) ---------- */
@@ -811,14 +923,18 @@ function nextItem() {
   H.ii++;
   if (H.ii >= H.items.length) return showBoard();
   const it = H.items[H.ii];
-  H.guesses = new Map(); H.phase = 'guess'; setTrack('suspense');
+  H.bonusNow = H.items.length >= 2 && H.ii === H.items.length - 1;
+  H.guesses = new Map(); H.phase = 'guess'; nextDrama();
   H.total = H.round.R.guessSec * 1000; H.itemStart = Date.now(); H.deadline = H.itemStart + H.total;
-  broadcast({ t: 'guess', owner: it.owner, title: `${H.round.R.title} — ${H.ii + 1}/${H.items.length}`,
+  broadcast({ t: 'guess', owner: it.owner, bonus: H.bonusNow, title: `${H.round.R.title} — ${H.ii + 1}/${H.items.length}`,
     options: H.order.map(id => ({ id, name: tname(id) })), _deadline: H.deadline });
   viewItem(it);
+  if (H.bonusNow) SFX.bonus();
+  // if the owner does not tap, mark them as "answered" after a few seconds so nobody can tell
+  H.decoyT = setTimeout(() => { if (H.phase === 'guess' && !H.guesses.has(it.owner)) { H.guesses.set(it.owner, { decoy: true, at: Date.now() }); SFX.pop(); updateCounts(); } }, 2500 + Math.random() * 4000);
   startTick(() => {
-    const need = onlineTeams().filter(t => t.id !== it.owner);
-    if (Date.now() >= H.deadline || (need.length && need.every(t => H.guesses.has(t.id)))) endGuess();
+    const on = onlineTeams();
+    if (Date.now() >= H.deadline || (on.length && on.every(t => H.guesses.has(t.id)))) endGuess();
   });
 }
 function viewItem(it) {
@@ -828,11 +944,12 @@ function viewItem(it) {
   else if (it.kind === 'audio') stage = h('div', {}, h('div', { class: 'speaker' }, '🔊'), h('button', { class: 'ghost', onclick: () => playVoice(it) }, '🔁 השמיעו שוב'));
   else if (it.kind === 'draw') stage = h('img', { class: 'stage popin', src: it.data, style: 'background:#fff' });
   else stage = h('canvas', { class: 'stage', id: 'cv' });
-  const caption = S === 'costume' ? 'מי מסתתר מאחורי בני חשמונאי?' : S === 'zoom' ? 'של מי התקריב הזה?' : S === 'sketch' ? 'של מי הסקיצה?' : S === 'voice' ? 'של מי הקול?' : 'של מי זה?';
-  show(h('div', { class: 'center' }, topBar(), h('h2', {}, `${caption} (${H.ii + 1}/${H.items.length})`), stage, ...timerEls(), h('div', { class: 'chips', id: 'done' })));
+  const caption = S === 'costume' ? 'מי מסתתר מאחורי בני חשמונאי?' : S === 'zoom' ? 'של מי התקריב הזה?' : S === 'sketch' ? 'מי בתנוחה?' : S === 'voice' ? 'של מי הקול?' : 'של מי זה?';
+  show(h('div', { class: 'center' }, topBar(), bonusBanner(), h('h2', {}, `${caption} (${H.ii + 1}/${H.items.length})`), stage, ...timerEls(), h('div', { class: 'chips', id: 'done' })));
   updateCounts(); updateTimer();
-  if (it.kind === 'audio') say(pick(['תקשיבו טוב...', 'של מי הקול הזה?', 'מי זה?'])).then(() => { if (H.phase === 'guess') playVoice(it); });
-  else say(pick(['של מי זה?', 'תסתכלו טוב...', 'מי זה? מהר!', 'נו, מי מזהה?']));
+  const intro = H.bonusNow ? 'שאלת בונוס! ' : '';
+  if (it.kind === 'audio') say(intro + pick(['תקשיבו טוב...', 'של מי הקול הזה?', 'מי זה?'])).then(() => { if (H.phase === 'guess') playVoice(it); });
+  else say(intro + pick(['של מי זה?', 'תסתכלו טוב...', 'מי זה? מהר!', 'נו, מי מזהה?']));
   if (it.kind === 'photo') {
     const cv = $('#cv');
     const draw = S === 'costume' ? drawCostumeFrame : S === 'sketch' ? drawSketchFrame : drawZoom;
@@ -845,7 +962,7 @@ function viewItem(it) {
     loop();
   }
 }
-function fitSize(img, maxW = 760, maxH = 540) {
+function fitSize(img, maxW = 760, maxH = 520) {
   const s = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1.5);
   return [Math.round(img.naturalWidth * s), Math.round(img.naturalHeight * s), s];
 }
@@ -854,7 +971,6 @@ function drawCostumeFrame(cv, it, t) {
   const img = it.img; const [W, Hh, s] = fitSize(img);
   if (cv.width !== W) { cv.width = W; cv.height = Hh; }
   const ctx = cv.getContext('2d');
-  // a painted look that gets sharper over time (starts much clearer than before)
   const cells = Math.round(lerp(34, 150, clamp01(t * 1.25)));
   const sw = cells, sh = Math.max(1, Math.round(cells * Hh / W));
   small.width = sw; small.height = sh;
@@ -907,7 +1023,7 @@ function drawSketchFrame(cv, it, t) {
 }
 let currentVoice = null;
 function playVoice(it, original) {
-  const buf = original ? it.buffer : (it.playBuf || it.buffer);
+  const buf = it.buffer;
   if (!buf || !H.actx) return;
   try { currentVoice && currentVoice.stop(); } catch {}
   const ctx = H.actx; ctx.resume(); duck(true);
@@ -916,7 +1032,6 @@ function playVoice(it, original) {
   const eff = original ? 'none' : it.effect;
   if (eff === 'deep') { src.playbackRate.value = 0.72; src.connect(out); }
   else if (eff === 'chipmunk') { src.playbackRate.value = 1.55; src.connect(out); }
-  else if (eff === 'reverse') { src.playbackRate.value = 1.12; src.connect(out); }
   else if (eff === 'robot') {
     src.playbackRate.value = 0.92;
     const ring = ctx.createGain(); ring.gain.value = 0;
@@ -937,28 +1052,27 @@ async function endGuess() {
   if (H.phase !== 'guess') return;
   stopTick(); H.phase = 'suspense';
   try { currentVoice && currentVoice.stop(); } catch {}
-  const it = H.items[H.ii];
-  const need = onlineTeams().filter(t => t.id !== it.owner);
-  const all = need.length && need.every(t => H.guesses.has(t.id));
-  await suspenseScreen(all ? 'כולם ענו!' : 'נגמר הזמן!', 'והתשובה היא...', 2.4);
+  const on = onlineTeams();
+  const all = on.length && on.every(t => H.guesses.has(t.id));
+  await suspenseScreen(all ? 'כולם ענו!' : 'נגמר הזמן!', 'והתשובה היא...', 2.2);
   revealItem();
 }
 function revealItem() {
   H.phase = 'reveal';
   const it = H.items[H.ii], owner = H.teams.get(it.owner);
+  const worth = H.bonusNow ? PTS.bonus : PTS.correct;
   const rows = []; let wrong = 0;
   for (const t of onlineTeams()) {
     if (t.id === it.owner) continue;
     const g = H.guesses.get(t.id);
-    if (!g) { send(t, { t: 'result', ok: false, missed: true, answer: owner.name, total: t.score }); continue; }
+    if (!g || g.decoy) { send(t, { t: 'result', ok: false, missed: true, answer: owner.name, total: t.score }); continue; }
     const ok = g.pick === it.owner, ms = g.at - H.itemStart;
-    const pts = ok ? Math.round(300 + 700 * Math.max(0, 1 - ms / H.total)) : 0;
+    const pts = ok ? worth : 0;
     if (!ok) wrong++;
     t.score += pts; recordRT(t, ms); rows.push({ t, ok, pts, ms });
     send(t, { t: 'result', ok, pts, answer: owner.name, total: t.score });
   }
-  const bonus = wrong * 150; owner.score += bonus;
-  send(owner, { t: 'result', mine: true, pts: bonus, wrong, total: owner.score });
+  send(owner, { t: 'result', mine: true, wrong, total: owner.score });
   H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀' };
   rows.sort((a, b) => (b.ok - a.ok) || (a.ms - b.ms));
   const S = H.round.R.show;
@@ -974,14 +1088,14 @@ function revealItem() {
   else { original = h('button', { class: 'ghost', onclick: () => playVoice(it, true) }, '🔊 הקול האמיתי'); setTimeout(() => playVoice(it, true), 1800); }
   const last = H.ii + 1 >= H.items.length;
   const right = rows.filter(r => r.ok);
-  show(h('div', { class: 'center' }, topBar(), h('h2', {}, 'זה היה...'), h('h1', { class: 'popin' }, owner.name + '!'), original,
+  show(h('div', { class: 'center' }, topBar(), h('h2', {}, 'זה היה...'), h('h1', { class: 'popin', style: 'color:' + owner.color }, owner.name + '!'), original,
     h('ul', { class: 'res' },
-      rows.map(r => h('li', {}, h('span', {}, (r.ok ? '✅ ' : '❌ ') + r.t.name + (r.ok ? ' (' + secs(r.ms) + ' שנ׳)' : '')), h('b', {}, r.ok ? '+' + r.pts : '0'))),
-      bonus ? h('li', {}, h('span', {}, `🕵️ ${owner.name}: ${wrong} לא זיהו אותם`), h('b', {}, '+' + bonus)) : null),
-    h('button', { onclick: nextItem }, last ? 'לטבלת הניקוד ←' : 'הבא ←')));
+      rows.map(r => h('li', {}, h('span', {}, h('span', { class: 'dot', style: 'background:' + r.t.color }), ' ', (r.ok ? '✅ ' : '❌ ') + r.t.name + (r.ok ? ' (' + secs(r.ms) + ' שנ׳)' : '')), h('b', {}, r.ok ? '+' + r.pts : '0'))),
+      wrong ? h('li', {}, h('span', {}, `🕵️ ${wrong} זוגות לא זיהו את ${owner.name}`), h('b', {}, '')) : null),
+    h('div', { class: 'flex' }, h('button', { onclick: nextItem }, last ? 'לטבלת הניקוד ←' : 'הבא ←'), h('button', { class: 'ghost', onclick: skip }, '⏭️ דלגו'))));
   SFX.reveal();
-  say('זה היה ' + owner.name + '! ' + (right.length === 0 ? 'אף אחד לא זיהה!' : right.length === rows.length && rows.length > 1 ? 'כולם זיהו! הכי מהירים: ' + right[0].t.name + '.' : 'הכי מהירים: ' + right[0].t.name + '.'));
-  H.auto = setTimeout(() => { if (H.phase === 'reveal') nextItem(); }, it.kind === 'audio' ? 12000 : 9000);
+  say('זה היה ' + owner.name + '! ' + (right.length === 0 ? 'אף אחד לא זיהה!' : 'הכי מהירים: ' + right[0].t.name + '.'));
+  H.auto = setTimeout(() => { if (H.phase === 'reveal') nextItem(); }, it.kind === 'audio' ? 9000 : 6000);
 }
 
 /* ---------- rapid quiz ---------- */
@@ -997,11 +1111,13 @@ function nextQuiz() {
   H.qi++;
   if (H.qi >= H.quizQs.length) return showBoard();
   const Q = H.quizQs[H.qi];
-  H.answers = new Map(); H.phase = 'quiz'; setTrack('quiz');
+  H.bonusNow = H.qi === 3 || H.qi === 7;
+  H.answers = new Map(); H.phase = 'quiz'; nextDrama();
   H.total = H.round.R.guessSec * 1000; H.itemStart = Date.now(); H.deadline = H.itemStart + H.total;
-  broadcast({ t: 'quiz', q: Q.q, options: Q.options, n: `${H.qi + 1}/${H.quizQs.length}`, _deadline: H.deadline });
-  show(h('div', { class: 'center' }, topBar(), h('h3', {}, `שאלה ${H.qi + 1} מתוך ${H.quizQs.length}`), h('div', { class: 'quote popin', style: 'padding:20px' }, Q.q), quizGrid(Q, false), ...timerEls(), h('div', { class: 'chips', id: 'done' })));
-  updateCounts(); updateTimer(); say(Q.q);
+  broadcast({ t: 'quiz', q: Q.q, options: Q.options, bonus: H.bonusNow, n: `${H.qi + 1}/${H.quizQs.length}`, _deadline: H.deadline });
+  show(h('div', { class: 'center' }, topBar(), bonusBanner(), h('h3', {}, `שאלה ${H.qi + 1} מתוך ${H.quizQs.length}`), h('div', { class: 'quote popin', style: 'padding:20px' }, Q.q), quizGrid(Q, false), ...timerEls(), h('div', { class: 'chips', id: 'done' })));
+  updateCounts(); updateTimer(); if (H.bonusNow) SFX.bonus();
+  say((H.bonusNow ? 'שאלת בונוס! ' : '') + Q.q);
   startTick(() => {
     const on = onlineTeams();
     if (Date.now() >= H.deadline || (on.length && on.every(t => H.answers.has(t.id)))) endQuiz();
@@ -1012,12 +1128,11 @@ async function endQuiz() {
   stopTick(); H.phase = 'suspense';
   await suspenseScreen('התשובה הנכונה...', '', 1.2);
   H.phase = 'reveal';
-  const Q = H.quizQs[H.qi], rows = [];
+  const Q = H.quizQs[H.qi], rows = [], worth = H.bonusNow ? PTS.bonus : PTS.correct;
   for (const t of onlineTeams()) {
     const a = H.answers.get(t.id);
     if (!a) { send(t, { t: 'result', ok: false, missed: true, answer: Q.options[Q.c], total: t.score }); continue; }
-    const ok = a.i === Q.c, ms = a.at - H.itemStart;
-    const pts = ok ? Math.round(300 + 700 * Math.max(0, 1 - ms / H.total)) : 0;
+    const ok = a.i === Q.c, ms = a.at - H.itemStart, pts = ok ? worth : 0;
     t.score += pts; recordRT(t, ms); rows.push({ t, ok, pts, ms });
     send(t, { t: 'result', ok, pts, answer: Q.options[Q.c], total: t.score, quiz: true });
   }
@@ -1027,11 +1142,11 @@ async function endQuiz() {
   const last = H.qi + 1 >= H.quizQs.length;
   show(h('div', { class: 'center' }, topBar(), h('div', { class: 'quote', style: 'padding:16px;font-size:30px' }, Q.q), quizGrid(Q, true),
     right.length ? h('div', { class: 'award popin' }, '⚡ הכי מהירים: ' + right[0].t.name + ' · ', h('span', { class: 'ltr' }, secs(right[0].ms)), ' שנ׳') : null,
-    h('ul', { class: 'res' }, rows.map(r => h('li', {}, h('span', {}, (r.ok ? '✅ ' : '❌ ') + r.t.name + ' (' + secs(r.ms) + ' שנ׳)'), h('b', {}, r.ok ? '+' + r.pts : '0')))),
-    h('button', { onclick: nextQuiz }, last ? 'לטבלת הניקוד ←' : 'הבא ←')));
+    h('ul', { class: 'res' }, rows.map(r => h('li', {}, h('span', {}, h('span', { class: 'dot', style: 'background:' + r.t.color }), ' ', (r.ok ? '✅ ' : '❌ ') + r.t.name + ' (' + secs(r.ms) + ' שנ׳)'), h('b', {}, r.ok ? '+' + r.pts : '0')))),
+    h('div', { class: 'flex' }, h('button', { onclick: nextQuiz }, last ? 'לטבלת הניקוד ←' : 'הבא ←'), h('button', { class: 'ghost', onclick: skip }, '⏭️ דלגו'))));
   SFX.reveal();
   say('התשובה הנכונה: ' + Q.options[Q.c] + '. ' + (right.length ? 'הכי מהירים: ' + right[0].t.name + '!' : 'אף אחד לא צדק!'));
-  H.auto = setTimeout(() => { if (H.phase === 'reveal') nextQuiz(); }, 7000);
+  H.auto = setTimeout(() => { if (H.phase === 'reveal') nextQuiz(); }, 5000);
 }
 
 /* ---------- birthdays & anniversaries matching race ---------- */
@@ -1044,10 +1159,10 @@ function prepareMatch(subs) {
   }
   const owners = new Set(H.entries.map(e => e.owner));
   if (H.entries.length < 3 || owners.size < 2) { say('לא היו מספיק תאריכים לסיבוב הזה.'); return noAnswers(); }
-  H.mpuzzles = new Map(); H.matches = new Map(); H.phase = 'match'; setTrack('quiz');
+  H.mpuzzles = new Map(); H.matches = new Map(); H.phase = 'match'; nextDrama();
   H.total = H.round.R.guessSec * 1000; H.itemStart = Date.now(); H.deadline = H.itemStart + H.total;
   broadcast({ t: 'match', title: H.round.R.title, _deadline: H.deadline });
-  show(h('div', { class: 'center' }, topBar(), h('h1', {}, 'ימי הולדת 🎂'), h('h2', {}, 'חברו בטלפון כל שם לתאריך שלו. הזוג שמסיים נכון הכי מהר מנצח!'),
+  show(h('div', { class: 'center' }, topBar(), h('h1', {}, 'ימי הולדת 🎂'), h('h2', {}, 'חברו בטלפון כל שם לתאריך שלו. מי שמסיים הכול נכון הכי מהר מקבל בונוס!'),
     h('div', { class: 'huge' }, '🎂💍'), ...timerEls(), h('div', { class: 'chips', id: 'done' })));
   updateCounts(); updateTimer();
   say('חברו כל שם לתאריך שלו. מהר!');
@@ -1073,18 +1188,20 @@ async function endMatch() {
     if (!sub) { if (t.online) send(t, { t: 'result', ok: false, missed: true, answer: 'לא הספקתם לחבר', total: t.score, build: true }); continue; }
     const keyMap = new Map(p.keys.map(k => [k.k, k.id]));
     let correct = 0;
-    for (const id of p.ids) { const k = sub.pairs[id]; const did = keyMap.get(k); if (did != null && normDate(H.entries[did].date) === normDate(H.entries[id].date)) correct++; }
-    const n = p.ids.length, ms = sub.at - H.itemStart, all = correct === n;
-    const pts = correct * 60 + (all ? Math.round(300 + 700 * Math.max(0, 1 - ms / H.total)) : 0);
-    t.score += pts; rows.push({ t, correct, n, ms, pts, all });
-    send(t, { t: 'result', ok: all, pts, answer: `חיברתם נכון ${correct} מתוך ${n}`, total: t.score, build: true });
+    for (const id of p.ids) { const did = keyMap.get(sub.pairs[id]); if (did != null && normDate(H.entries[did].date) === normDate(H.entries[id].date)) correct++; }
+    rows.push({ t, correct, n: p.ids.length, ms: sub.at - H.itemStart, all: correct === p.ids.length, pts: 0 });
   }
   rows.sort((a, b) => (b.all - a.all) || (b.correct / b.n - a.correct / a.n) || (a.ms - b.ms));
-  H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀' };
   const win = rows.find(r => r.all);
+  for (const r of rows) {
+    r.pts = r.all ? (r === win ? PTS.bonus : PTS.correct) : 0;
+    r.t.score += r.pts;
+    send(r.t, { t: 'result', ok: r.all, pts: r.pts, answer: `חיברתם נכון ${r.correct} מתוך ${r.n}` + (r === win ? ' והייתם הכי מהירים!' : ''), total: r.t.score, build: true });
+  }
+  H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀' };
   show(h('div', { class: 'center', style: 'max-width:1100px' }, topBar(), h('h1', {}, 'ימי הולדת 🎂'),
     win ? h('div', { class: 'award popin' }, '🏆 הכי מהירים: ' + win.t.name + ' · ', h('span', { class: 'ltr' }, secs(win.ms)), ' שנ׳') : h('h2', {}, 'אף זוג לא חיבר הכול נכון 😅'),
-    h('ul', { class: 'res' }, rows.map((r, i) => h('li', {}, h('span', {}, (i + 1) + '. ' + r.t.name + ' — ' + r.correct + '/' + r.n + ' ' + (r.all ? '✅' : '') + ' (' + secs(r.ms) + ' שנ׳)'), h('b', {}, '+' + r.pts)))),
+    h('ul', { class: 'res' }, rows.map((r, i) => h('li', {}, h('span', {}, h('span', { class: 'dot', style: 'background:' + r.t.color }), ' ', (i + 1) + '. ' + r.t.name + ' — ' + r.correct + '/' + r.n + ' ' + (r.all ? '✅' : '') + ' (' + secs(r.ms) + ' שנ׳)'), h('b', {}, '+' + r.pts)))),
     h('h3', {}, 'כל התאריכים'), h('div', { class: 'dates' }, H.entries.map(e => h('span', {}, e.label + ': ' + e.date))),
     h('button', { onclick: showBoard }, 'לטבלת הניקוד ←')));
   SFX.reveal();
@@ -1107,10 +1224,10 @@ async function prepareBuild(subs) {
     return;
   }
   for (const f of H.pool) { f.imgs = {}; for (const ty of ['eyes', 'nose', 'mouth']) f.imgs[ty] = await loadImg(f.parts[ty]); }
-  H.puzzles = new Map(); H.builds = new Map(); H.phase = 'build'; setTrack('suspense');
+  H.puzzles = new Map(); H.builds = new Map(); H.phase = 'build'; nextDrama();
   H.total = H.round.R.guessSec * 1000; H.itemStart = Date.now(); H.deadline = H.itemStart + H.total;
   broadcast({ t: 'build', title: H.round.R.title, _deadline: H.deadline });
-  const teaser = h('div', { class: 'facegrid' }, shuffle(H.pool).slice(0, 8).map(f => h('img', { src: f.parts[pick(['eyes', 'nose', 'mouth'])], style: 'height:70px;border-radius:10px;border:2px solid #f5c542' })));
+  const teaser = h('div', { class: 'facegrid' }, shuffle(H.pool).slice(0, 8).map(f => h('img', { src: f.parts[pick(['eyes', 'nose', 'mouth'])], style: 'height:70px;border-radius:12px;border:3px solid #ffd84d' })));
   show(h('div', { class: 'center' }, topBar(), h('h1', {}, 'בונים פרצוף 🧩'), h('h2', {}, 'הרכיבו בטלפון בן אדם אחד אמיתי: עיניים, אף ופה של אותו אדם'), teaser, ...timerEls(), h('div', { class: 'chips', id: 'done' })));
   updateCounts(); updateTimer();
   say('הפרצופים התפרקו! הרכיבו בטלפון בן אדם אחד אמיתי. מהר!');
@@ -1120,12 +1237,14 @@ async function prepareBuild(subs) {
   });
 }
 function makePuzzle(teamId) {
+  // only faces of OTHER couples, 4 options of each part, and a different puzzle for every couple
   const all = H.pool.map((f, i) => i);
-  const others = all.filter(i => H.pool[i].owner !== teamId);
-  const target = pick(others.length ? others : all);
-  const rest = shuffle(all.filter(i => i !== target));
+  let others = all.filter(i => H.pool[i].owner !== teamId);
+  if (others.length < 2) others = all;
+  const target = pick(others);
+  const rest = others.filter(i => i !== target);
   const opts = {};
-  ['eyes', 'nose', 'mouth'].forEach((ty, k) => { const decoy = rest.length >= 3 ? rest[k] : rest[0]; opts[ty] = shuffle([target, decoy]); });
+  for (const ty of ['eyes', 'nose', 'mouth']) opts[ty] = shuffle([target, ...shuffle(rest).slice(0, 3)]);
   return { target, opts };
 }
 function drawComposite(cv, imgs) {
@@ -1137,25 +1256,24 @@ function drawComposite(cv, imgs) {
   if (imgs.nose) x.drawImage(imgs.nose, 95, 170, 110, 95);
   if (imgs.mouth) x.drawImage(imgs.mouth, 65, 270, 170, 85);
   x.restore();
-  x.strokeStyle = '#f5c542'; x.lineWidth = 6; x.beginPath(); x.ellipse(W / 2, Hh / 2, W * 0.48 - 3, Hh * 0.48 - 3, 0, 0, 7); x.stroke();
+  x.strokeStyle = '#ffd84d'; x.lineWidth = 6; x.beginPath(); x.ellipse(W / 2, Hh / 2, W * 0.48 - 3, Hh * 0.48 - 3, 0, 0, 7); x.stroke();
 }
 async function endBuild() {
   if (H.phase !== 'build') return;
   stopTick(); H.phase = 'suspense';
-  await suspenseScreen('בואו נראה מה בניתם...', '', 2.2);
+  await suspenseScreen('בואו נראה מה בניתם...', '', 2);
   H.phase = 'reveal';
   const cards = []; let okCount = 0;
   for (const t of allTeams()) {
     const b = H.builds.get(t.id);
     if (!b) { if (t.online) send(t, { t: 'result', ok: false, missed: true, answer: 'לא הספקתם להרכיב', total: t.score, build: true }); continue; }
     const { eyes, nose, mouth } = b.pick, ms = b.at - H.itemStart;
-    const ok = eyes === nose && nose === mouth;
-    const pts = ok ? Math.round(300 + 700 * Math.max(0, 1 - ms / H.total)) : 0;
+    const ok = eyes === nose && nose === mouth, pts = ok ? PTS.correct : 0;
     t.score += pts; recordRT(t, ms); if (ok) okCount++;
     const who = ok ? tname(H.pool[eyes].owner) : '';
     send(t, { t: 'result', ok, pts, answer: ok ? 'הרכבתם פרצוף אמיתי מ' + who + '!' : 'יצא פרצוף מומצא 😂', total: t.score, build: true });
     const cv = h('canvas'); drawComposite(cv, { eyes: H.pool[eyes].imgs.eyes, nose: H.pool[nose].imgs.nose, mouth: H.pool[mouth].imgs.mouth });
-    cards.push(h('div', { class: 'facecard popin' }, h('h3', {}, t.name), cv,
+    cards.push(h('div', { class: 'facecard popin', style: 'border-color:' + t.color }, h('h3', { style: 'color:' + t.color }, t.name), cv,
       h('div', { style: 'font-size:22px;margin-top:6px' }, ok ? '✅ +' + pts : '❌ פרצוף מומצא!'),
       ok ? h('div', {}, h('p', { style: 'margin:4px' }, 'זה מ' + who), h('img', { src: H.pool[eyes].parts.face })) : null));
   }
@@ -1166,17 +1284,17 @@ async function endBuild() {
   say(okCount ? okCount + ' זוגות הרכיבו בן אדם אמיתי!' : 'אף אחד לא הצליח! יצאו פרצופים מומצאים לגמרי.');
 }
 
-/* ---------- vote round ---------- */
-function startVoteRound() { H.voteQs = shuffle(H.round.R.prompts).slice(0, 3); H.vi = -1; nextVote(); }
+/* ---------- family survey ---------- */
+function startVoteRound() { H.voteQs = shuffle(H.round.R.prompts).slice(0, 5); H.vi = -1; nextVote(); }
 function nextVote() {
   stopTick();
   H.vi++;
   if (H.vi >= H.voteQs.length) return showBoard();
   const q = 'מי הכי סביר ש' + H.voteQs[H.vi].replace(/^\.\.\./, '');
-  H.votes = new Map(); H.phase = 'vote'; H.voteQ = q; setTrack('suspense');
+  H.votes = new Map(); H.phase = 'vote'; H.voteQ = q; nextDrama();
   H.total = H.round.R.guessSec * 1000; H.deadline = Date.now() + H.total;
   broadcast({ t: 'vote', q, options: H.order.map(id => ({ id, name: tname(id) })), _deadline: H.deadline });
-  show(h('div', { class: 'center' }, topBar(), h('h1', {}, H.round.R.title), h('div', { class: 'quote popin' }, q + '?'), ...timerEls(), h('div', { class: 'chips', id: 'done' })));
+  show(h('div', { class: 'center' }, topBar(), h('h1', {}, H.round.R.title), h('h3', {}, `שאלה ${H.vi + 1} מתוך ${H.voteQs.length}`), h('div', { class: 'quote popin' }, q + '?'), ...timerEls(), h('div', { class: 'chips', id: 'done' })));
   updateCounts(); updateTimer(); say(q + '?');
   startTick(() => {
     const on = onlineTeams();
@@ -1186,7 +1304,7 @@ function nextVote() {
 async function endVote() {
   if (H.phase !== 'vote') return;
   stopTick(); H.phase = 'suspense';
-  await suspenseScreen('המשפחה החליטה...', '', 2);
+  await suspenseScreen('המשפחה החליטה...', '', 1.6);
   H.phase = 'reveal';
   const counts = new Map();
   for (const p of H.votes.values()) counts.set(p, (counts.get(p) || 0) + 1);
@@ -1194,36 +1312,38 @@ async function endVote() {
   const winners = [...counts.entries()].filter(([, c]) => c === max && max > 0).map(([id]) => id);
   for (const [tid, p] of H.votes) {
     const t = H.teams.get(tid); const ok = winners.includes(p);
-    if (ok) t.score += 500;
-    send(t, { t: 'result', ok, pts: ok ? 500 : 0, answer: winners.map(tname).join(' / '), total: t.score, vote: true });
+    if (ok) t.score += PTS.survey;
+    send(t, { t: 'result', ok, pts: ok ? PTS.survey : 0, answer: winners.map(tname).join(' / '), total: t.score, vote: true });
   }
   H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀' };
   const sorted = H.order.map(id => [id, counts.get(id) || 0]).filter(([, c]) => c).sort((a, b) => b[1] - a[1]);
   const board = h('div', { class: 'board' }, sorted.map(([id, c]) => h('div', { class: 'row' }, h('span', { class: 'nm' }, tname(id)),
-    h('span', { class: 'b' }, h('i', { 'data-w': (100 * c / max) + '%' })), h('span', { class: 'sc' }, c + ' 🗳️'))));
+    h('span', { class: 'b' }, h('i', { 'data-w': (100 * c / max) + '%', style: 'background:' + tcol(id) })), h('span', { class: 'sc' }, c + ' 🗳️'))));
   const wn = winners.length ? winners.map(tname).join(' ו') : '';
+  const last = H.vi + 1 >= H.voteQs.length;
   show(h('div', { class: 'center' }, topBar(), h('h2', {}, H.voteQ + '?'), h('h1', { class: 'popin' }, wn ? wn + '!' : 'אף אחד לא הצביע 🤷'),
-    board, h('p', {}, 'מי שהצביע כמו הרוב קיבל 500 נקודות'), h('button', { onclick: nextVote }, 'הבא ←')));
+    board, h('p', {}, 'מי שהצביע כמו הרוב קיבל ' + PTS.survey + ' נקודות'),
+    h('div', { class: 'flex' }, h('button', { onclick: nextVote }, last ? 'לטבלת הניקוד ←' : 'הבא ←'), h('button', { class: 'ghost', onclick: skip }, '⏭️ דלגו'))));
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.b i').forEach(i => i.style.width = i.dataset.w)));
   SFX.reveal(); if (wn) say('לפי המשפחה: ' + wn + '!');
-  H.auto = setTimeout(() => { if (H.phase === 'reveal') nextVote(); }, 9000);
+  H.auto = setTimeout(() => { if (H.phase === 'reveal') nextVote(); }, 6000);
 }
 
 /* ---------- scoreboard & final ---------- */
-function ranked() { return allTeams().sort((a, b) => b.score - a.score); }
+function ranked() { const avg = t => t.rn ? t.rt / t.rn : 1e9; return allTeams().sort((a, b) => (b.score - a.score) || (avg(a) - avg(b))); } // a tie goes to the faster couple
 function fastest() {
   const c = allTeams().filter(t => t.rn >= 3).sort((a, b) => a.rt / a.rn - b.rt / b.rn);
   return c[0] ? { t: c[0], avg: c[0].rt / c[0].rn } : null;
 }
 function showBoard() {
-  stopTick(); H.phase = 'board'; setTrack('board');
+  stopTick(); H.phase = 'board'; H.bonusNow = false; setTrack('board');
   const list = ranked(), max = Math.max(1, ...list.map(t => t.score));
   H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀 טבלת הניקוד' };
   list.forEach((t, i) => send(t, { t: 'wait', text: `אתם במקום ${i + 1} עם ${t.score} נקודות`, big: i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '💪' }));
   const last = H.ri + 1 >= H.plan.length, fz = fastest();
   show(h('div', { class: 'center' }, topBar(), h('h1', {}, '🏆 טבלת הניקוד'),
     h('div', { class: 'board' }, list.map((t, i) => h('div', { class: 'row' }, h('span', { class: 'nm' }, (i + 1) + '. ' + t.name),
-      h('span', { class: 'b' }, h('i', { 'data-w': (100 * t.score / max) + '%' })), h('span', { class: 'sc' }, t.score)))),
+      h('span', { class: 'b' }, h('i', { 'data-w': (100 * t.score / max) + '%', style: 'background:linear-gradient(90deg,' + t.color + ',#ffd84d)' })), h('span', { class: 'sc' }, t.score)))),
     fz ? h('p', {}, '⚡ הכי מהירים עד עכשיו: ' + fz.t.name + ' (ממוצע ', h('span', { class: 'ltr' }, secs(fz.avg)), ' שנ׳)') : null,
     h('button', { onclick: nextRound }, last ? 'לתוצאות הסופיות 🏁' : 'לסיבוב הבא ▶')));
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.b i').forEach(i => i.style.width = i.dataset.w)));
@@ -1235,12 +1355,12 @@ function showBoard() {
   }
 }
 async function finalScreen() {
-  stopTick(); H.phase = 'end'; setTrack(null);
+  stopTick(); H.phase = 'end'; setTrack(null); cornerVisible(false);
   const list = ranked(), fz = fastest();
   show(h('div', { class: 'center' }, h('div', { class: 'huge speaker' }, '🥁'), h('h1', {}, 'והמנצחים הם...')));
-  say('והמנצחים במשחק המשפחה הם...');
+  say('והמנצחים ב' + gameTitle() + ' הם...');
   await SFX.drumroll(2.8);
-  list.forEach((t, i) => send(t, { t: 'end', rank: i + 1, total: t.score, winner: list[0].name, fastest: fz && fz.t.id === t.id }));
+  list.forEach((t, i) => send(t, { t: 'end', rank: i + 1, total: t.score, winner: list[0].name, fastest: !!(fz && fz.t.id === t.id) }));
   H.lastMsg = { t: 'wait', text: 'המשחק נגמר! 🎉 המנצחים: ' + list[0].name };
   const pod = (t, cls, medal) => t ? h('div', { class: cls + ' popin' }, h('div', { style: 'font-size:48px' }, medal), h('b', {}, t.name), h('div', {}, t.score)) : h('div', { style: 'visibility:hidden' });
   show(h('div', { class: 'center' }, topBar(), h('div', { class: 'huge' }, '🎉🕎🎉'), h('h1', { class: 'popin' }, 'המנצחים: ' + list[0].name + '!'),
@@ -1253,13 +1373,13 @@ async function finalScreen() {
   setTimeout(() => setTrack('lobby'), 2600);
   await say(list[0].name + '! מזל טוב!');
   if (fz) await say('ופרס המהירות הולך ל' + fz.t.name + '!');
-  say('חג חנוכה שמח לכל המשפחה!');
+  say('חג חנוכה שמח ל' + 'משפחת ' + FAM + '!');
 }
 
 /* ======================================================
    PLAYER
    ====================================================== */
-const P = { peer: null, conn: null, code: null, teamId: null, name: null, tick: null, retry: null, rec: null };
+const P = { peer: null, conn: null, code: null, teamId: null, name: null, color: null, tick: null, retry: null, rec: null, end: 0, tot: 1 };
 function startPlayer(code) {
   P.code = code; keepAwake();
   const saved = store.get(PREFIX + 'p' + code);
@@ -1270,10 +1390,11 @@ function showJoin() {
   const inp = h('input', { placeholder: 'למשל: יוסי ומירי', maxlength: 24 });
   const go = () => { const n = inp.value.trim(); if (!n) return inp.focus(); P.name = n; connectPlayer(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  show(h('div', { class: 'center' }, h('div', { class: 'huge' }, '🕎'), h('h1', {}, 'משחק המשפחה'), h('h2', {}, 'איך קוראים לזוג שלכם?'),
+  show(h('div', { class: 'center' }, h('div', { class: 'huge popin' }, '🕎'), h('h1', {}, gameTitle()), h('h2', {}, 'איך קוראים לזוג שלכם?'),
+    h('p', {}, 'נפלתם באמצע? כתבו בדיוק את אותו שם, והניקוד שלכם יחזור'),
     h('div', { class: 'big-btns' }, inp, h('button', { onclick: go }, 'הצטרפו! 🎉'))));
 }
-function pHeader() { return h('div', { class: 'top' }, h('span', {}, P.name || ''), h('span', {}, '🕎')); }
+function pHeader() { return h('div', { class: 'top' }, h('span', {}, P.color ? h('span', { class: 'dot', style: 'background:' + P.color }) : null, ' ', P.name || ''), h('span', {}, '🕎 ' + gameTitle())); }
 function pShow(...n) { clearInterval(P.tick); show(pHeader(), h('div', { class: 'center' }, ...n)); }
 function buzz(ms = 80) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
 function connectPlayer() {
@@ -1304,8 +1425,9 @@ function psend(m) { if (P.conn && P.conn.open) { P.conn.send(m); return true; } 
 
 function playerOnData(m) {
   switch (m.t) {
-    case 'welcome': P.teamId = m.teamId; P.name = m.name; store.set(PREFIX + 'p' + P.code, { teamId: m.teamId, name: m.name }); break;
-    case 'wait': stopRec(); pShow(h('div', { class: 'huge' }, m.big || '⏳'), h('h2', {}, m.text)); break;
+    case 'welcome': P.teamId = m.teamId; P.name = m.name; P.color = m.color; if (m.fam) { FAM = m.fam; document.title = gameTitle(); } store.set(PREFIX + 'p' + P.code, { teamId: m.teamId, name: m.name }); break;
+    case 'time': P.end = Date.now() + m.sec * 1000; break;
+    case 'wait': stopRec(); pShow(h('div', { class: 'huge popin' }, m.big || '⏳'), h('h2', {}, m.text)); break;
     case 'task': buzz(); showTaskP(m); break;
     case 'guess': buzz(); showGuessP(m); break;
     case 'quiz': buzz(); showQuizP(m); break;
@@ -1319,9 +1441,9 @@ function playerOnData(m) {
   }
 }
 function pTimer(sec) {
-  const total = Math.max(1, sec) * 1000, end = Date.now() + total;
+  P.tot = Math.max(1, sec) * 1000; P.end = Date.now() + P.tot;
   const num = h('div', { class: 'timer', style: 'font-size:34px' }), bar = h('i');
-  const upd = () => { const l = Math.max(0, end - Date.now()); num.textContent = Math.ceil(l / 1000); bar.style.width = (100 * l / total) + '%'; };
+  const upd = () => { const l = Math.max(0, P.end - Date.now()); num.textContent = Math.ceil(l / 1000); bar.style.width = (100 * l / P.tot) + '%'; num.classList.toggle('hurry', l < 5000); };
   setTimeout(() => { clearInterval(P.tick); P.tick = setInterval(upd, 250); upd(); }, 0);
   upd();
   return [num, h('div', { class: 'bar' }, bar)];
@@ -1369,7 +1491,7 @@ function photoTask(head, capture) {
         h('div', { class: 'flex' }, h('button', { onclick: () => submit('photo', data) }, 'שלחו ✔'), h('button', { class: 'ghost', onclick: () => file.click() }, 'שוב 🔄')));
     } catch { area.replaceChildren(h('p', {}, 'משהו השתבש, נסו שוב')); }
   });
-  pShow(...head, file, area, h('div', { class: 'big-btns' }, h('button', { onclick: () => file.click() }, capture === 'environment' ? '📷 צלמו' : '🤳 צלמו סלפי')));
+  pShow(...head, file, area, h('div', { class: 'big-btns' }, h('button', { onclick: () => file.click() }, capture === 'environment' ? '📷 צלמו' : '🤳 צלמו')));
 }
 function resizeImage(f, max, q) {
   return new Promise((res, rej) => {
@@ -1408,7 +1530,7 @@ function audioTask(head) {
       };
       P.rec = { recorder, stream, to: setTimeout(stopRec, 12000) };
       recorder.start();
-      btn.textContent = '⏹️ עצרו (עד 12 שניות)'; btn.className = '';
+      btn.textContent = '⏹️ עצרו (עד 12 שניות)'; btn.className = 'pinkb';
       area.replaceChildren(h('div', { class: 'speaker', style: 'font-size:70px' }, '🔴'));
     } catch {
       textTask(head, 'לא קיבלנו גישה למיקרופון, אז כתבו את התשובה 👇');
@@ -1439,27 +1561,29 @@ function drawTask(head) {
 }
 
 /* ---------- player answering ---------- */
+function teamBtn(o, onclick) { return h('button', { style: 'background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.05)),#5b3fd1', onclick }, o.name); }
 function showGuessP(m) {
   stopRec();
-  if (m.mine) return pShow(h('div', { class: 'huge' }, '🤫'), h('h2', {}, 'זה שלכם!'), h('p', {}, 'שבו בשקט... על כל זוג שלא יזהה אתכם תקבלו נקודות'), ...pTimer(m.sec));
-  pShow(h('h3', {}, m.title), h('h2', {}, 'של מי זה? מהר!'), ...pTimer(m.sec),
-    h('div', { class: 'opts' }, m.options.map(o => h('button', { onclick: () => { if (psend({ t: 'guess', pick: o.id })) pShow(h('div', { class: 'huge' }, '🤞'), h('h2', {}, 'ניחשתם: ' + o.name), h('p', {}, 'התשובה תתגלה על המסך')); } }, o.name))));
+  // the owner sees exactly the same screen, so nobody looking at the phones can tell
+  pShow(m.bonus ? h('div', { class: 'bonus' }, '⭐ בונוס! ' + PTS.bonus + ' נקודות') : null, h('h3', {}, m.title), h('h2', {}, 'של מי זה? מהר!'), ...pTimer(m.sec),
+    m.mine ? h('div', { class: 'hint' }, '🤫 זה שלכם! לחצו על מישהו כדי שלא יחשדו') : null,
+    h('div', { class: 'opts' }, m.options.map(o => teamBtn(o, () => { if (psend({ t: 'guess', pick: o.id })) pShow(h('div', { class: 'huge' }, '🤞'), h('h2', {}, 'נשלח: ' + o.name), h('p', {}, 'התשובה תתגלה על המסך')); }))));
 }
 function showQuizP(m) {
   stopRec();
-  pShow(h('h3', {}, 'שאלה ' + m.n), h('h2', {}, m.q), ...pTimer(m.sec),
-    h('div', { class: 'opts' }, m.options.map((o, i) => h('button', { class: 'qbtn', style: 'background:' + QCOL[i], onclick: () => { if (psend({ t: 'answer', i })) pShow(h('div', { class: 'huge' }, '🤞'), h('h2', {}, 'עניתם: ' + o), h('p', {}, 'התשובה תתגלה על המסך')); } }, QSHP[i] + ' ' + o))));
+  pShow(m.bonus ? h('div', { class: 'bonus' }, '⭐ בונוס! ' + PTS.bonus + ' נקודות') : null, h('h3', {}, 'שאלה ' + m.n), h('h2', {}, m.q), ...pTimer(m.sec),
+    h('div', { class: 'opts' }, m.options.map((o, i) => h('button', { style: 'background:' + QCOL[i] + ';min-height:110px', onclick: () => { if (psend({ t: 'answer', i })) pShow(h('div', { class: 'huge' }, '🤞'), h('h2', {}, 'עניתם: ' + o), h('p', {}, 'התשובה תתגלה על המסך')); } }, QSHP[i] + ' ' + o))));
 }
 function showVoteP(m) {
   stopRec();
   pShow(h('h2', {}, m.q + '?'), ...pTimer(m.sec),
-    h('div', { class: 'opts' }, m.options.map(o => h('button', { onclick: () => { if (psend({ t: 'vote', pick: o.id })) pShow(h('div', { class: 'huge' }, '🗳️'), h('h2', {}, 'הצבעתם: ' + o.name)); } }, o.name))));
+    h('div', { class: 'opts' }, m.options.map(o => teamBtn(o, () => { if (psend({ t: 'vote', pick: o.id })) pShow(h('div', { class: 'huge' }, '🗳️'), h('h2', {}, 'הצבעתם: ' + o.name)); }))));
 }
 function showBuildP(m) {
   stopRec();
   if (!m.parts) return pShow(h('h2', {}, 'תסתכלו על המסך 👀'));
   const sel = {}, imgs = {};
-  const prev = h('canvas', { style: 'width:150px;height:190px;display:block;margin:6px auto' });
+  const prev = h('canvas', { style: 'width:130px;height:165px;display:block;margin:6px auto' });
   const redraw = () => drawCompositeP(prev, imgs);
   const labels = { eyes: 'עיניים 👀', nose: 'אף 👃', mouth: 'פה 👄' };
   const sendBtn = h('button', { disabled: true, onclick: () => { if (psend({ t: 'build', pick: sel })) pShow(h('div', { class: 'huge' }, '🧩'), h('h2', {}, 'נשלח! התשובה תתגלה על המסך')); } }, 'זה בן אדם אמיתי! ✔');
@@ -1492,16 +1616,15 @@ function showMatchP(m) {
   const pairs = {}, colorOf = {}; let cur = null, nextCol = 0;
   const timer = pTimer(m.sec);
   const sendBtn = h('button', { disabled: true, onclick: () => { if (psend({ t: 'match', pairs })) pShow(h('div', { class: 'huge' }, '🎂'), h('h2', {}, 'נשלח! התשובה תתגלה על המסך')); } }, 'סיימנו! ✔');
-  const left = h('div', { class: 'col' }), right = h('div', { class: 'col' });
+  const names = h('div', { class: 'col' }), dates = h('div', { class: 'col' });
   const render = () => {
-    const usedK = new Set(Object.values(pairs));
-    right.replaceChildren(...m.items.map(it => {
+    names.replaceChildren(...m.items.map(it => {
       const k = pairs[it.id];
-      const b = h('button', { class: 'mitem' + (cur === it.id ? ' sel' : '') }, it.label, k ? h('span', { class: 'tag', style: 'background:' + colorOf[it.id] }, '✓') : null);
+      const b = h('button', { class: 'mitem' + (cur === it.id ? ' sel' : ''), style: k ? 'border-color:' + colorOf[it.id] : '' }, it.label, k ? h('span', { class: 'tag', style: 'background:' + colorOf[it.id] }, '✓') : null);
       b.onclick = () => { if (pairs[it.id]) { delete pairs[it.id]; cur = null; } else cur = cur === it.id ? null : it.id; render(); };
       return b;
     }));
-    left.replaceChildren(...m.dates.map(d => {
+    dates.replaceChildren(...m.dates.map(d => {
       const owner = Object.keys(pairs).find(id => pairs[id] === d.k);
       const b = h('button', { class: 'mitem', style: owner ? 'border-color:' + colorOf[owner] : '' }, d.date, owner ? h('span', { class: 'tag', style: 'background:' + colorOf[owner] }, '✓') : null);
       b.onclick = () => {
@@ -1512,21 +1635,21 @@ function showMatchP(m) {
       return b;
     }));
     sendBtn.disabled = Object.keys(pairs).length < m.items.length;
-    void usedK;
   };
   pShow(h('h3', {}, 'ימי הולדת 🎂'), h('p', { style: 'margin:4px' }, 'לחצו על שם ואז על התאריך שלו'), ...timer,
-    h('div', { class: 'match' }, h('div', {}, h('b', {}, 'שמות'), right), h('div', {}, h('b', {}, 'תאריכים'), left)),
+    h('div', { class: 'match' }, h('div', {}, h('b', {}, 'שמות'), names), h('div', {}, h('b', {}, 'תאריכים'), dates)),
     h('div', { class: 'big-btns', style: 'margin:8px auto' }, sendBtn));
   render();
 }
 function showResultP(m) {
-  if (m.mine) return pShow(h('div', { class: 'huge popin' }, '🕵️'), h('h2', {}, m.wrong ? `${m.wrong} זוגות לא זיהו אתכם!` : 'כולם זיהו אתכם 😅'), h('h1', { class: 'plus' }, '+' + (m.pts || 0)), h('p', {}, 'סה"כ: ' + m.total));
+  if (m.mine) return pShow(h('div', { class: 'huge popin' }, '🕵️'), h('h2', {}, m.wrong ? `${m.wrong} זוגות לא זיהו אתכם!` : 'כולם זיהו אתכם 😅'), h('p', {}, 'סה"כ: ' + m.total));
   if (m.missed) return pShow(h('div', { class: 'huge popin' }, '🐢'), h('h2', {}, 'לא הספקתם!'), h('p', {}, m.build ? m.answer : 'התשובה: ' + m.answer), h('p', {}, 'סה"כ: ' + m.total));
   pShow(h('div', { class: 'huge popin' }, m.ok ? '✅' : '❌'), h('h1', { class: m.pts ? 'plus' : '' }, m.pts ? '+' + m.pts : 'לא נכון'),
     m.build ? h('p', {}, m.answer) : !m.ok ? h('p', {}, (m.vote ? 'הרוב בחר: ' : m.quiz ? 'התשובה הנכונה: ' : 'זה היה: ') + m.answer) : null, h('p', {}, 'סה"כ: ' + m.total));
 }
 
 /* ===================== start ===================== */
+document.title = gameTitle();
 const params = new URLSearchParams(location.search);
 if (params.get('join')) startPlayer(params.get('join').replace(/\D/g, ''));
 else showHome();
