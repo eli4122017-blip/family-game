@@ -1403,11 +1403,24 @@ function connectPlayer() {
   if (P.peer && !P.peer.destroyed) { doConnect(); return; }
   P.peer = new Peer();
   P.peer.on('open', doConnect);
+  watchConnect();
   P.peer.on('error', e => {
     if (e.type === 'peer-unavailable') { pShow(h('h2', {}, 'לא מוצא את המשחק 🤔'), h('p', {}, 'בדקו שהמסך הראשי פתוח ושהקוד ' + P.code + ' נכון. מנסה שוב...'), h('button', { class: 'ghost', onclick: () => { store.set(PREFIX + 'p' + P.code, null); location.href = location.pathname; } }, 'קוד אחר')); scheduleRetry(); }
     else if (['network', 'server-error', 'socket-error', 'disconnected'].includes(e.type)) scheduleRetry();
   });
   P.peer.on('disconnected', () => { try { P.peer.reconnect(); } catch {} });
+}
+// if nothing connects within 12 seconds, explain why (usually a filtered or blocked network)
+function watchConnect() {
+  clearTimeout(P.watch);
+  P.watch = setTimeout(() => {
+    if (P.conn && P.conn.open) return;
+    const stage = P.peer && P.peer.open ? 'direct' : 'server';
+    pShow(h('div', { class: 'huge' }, '📶'), h('h2', {}, 'הרשת הזאת חוסמת את המשחק'),
+      h('p', {}, stage === 'server' ? 'הטלפון לא מצליח להגיע לשרת החיבור. זה קורה בדרך כלל באינטרנט מסונן.' : 'הטלפון מגיע לשרת, אבל החיבור הישיר למסך הראשי חסום. זה קורה בדרך כלל באינטרנט מסונן או ברשת אורחים.'),
+      h('div', { class: 'hint' }, 'הפתרון: כבו את הוויי-פיי בטלפון והתחברו דרך הגלישה הסלולרית'),
+      h('div', { class: 'big-btns' }, h('button', { onclick: () => location.reload() }, 'נסו שוב 🔄')));
+  }, 12000);
 }
 function scheduleRetry() { clearTimeout(P.retry); P.retry = setTimeout(() => { if (!P.conn || !P.conn.open) doConnect(); }, 3000); }
 function doConnect() {
@@ -1415,7 +1428,7 @@ function doConnect() {
   try { P.conn && P.conn.close(); } catch {}
   const conn = P.peer.connect(PREFIX + P.code, { reliable: true });
   P.conn = conn;
-  conn.on('open', () => conn.send({ t: 'hello', teamId: P.teamId, name: P.name }));
+  conn.on('open', () => { clearTimeout(P.watch); conn.send({ t: 'hello', teamId: P.teamId, name: P.name }); });
   conn.on('data', m => { try { playerOnData(m); } catch (e) { console.error(e); } });
   conn.on('close', () => { if (P.conn === conn) { pShow(h('h2', {}, 'החיבור נפל... מתחבר מחדש 🔄')); scheduleRetry(); } });
   conn.on('error', scheduleRetry);
