@@ -213,15 +213,18 @@ const ROUNDS = {
   voice: { title: 'מי אמר? 🎤', desc: 'עונים בקול, והקול משתנה לגמרי', kind: 'audio', seconds: 55, guessSec: 15, show: 'voice',
     intro: 'סיבוב מי אמר! עונים בקול, ואני משנה את הקולות. תקשיבו טוב.',
     prompts: ['מה האוכל שאתם הכי אוהבים לאכול?', 'לאן הייתם נוסעים מחר אם הייתה לכם חופשה חינם?', 'מה רציתם להיות כשהייתם קטנים?', 'ספרו בדיחה קצרה בעשר שניות!', 'מה הדבר הכי שווה שקרה לכם השבוע?', 'צעקו "נס גדול היה פה!" כמו כרוז בשוק'] },
-  body: { title: 'תקריב 🔍', desc: 'מצלמים מקרוב חלק מהפנים או מהיד, וצריך לזהות של מי', kind: 'photo', capture: 'environment', seconds: 40, guessSec: 15, show: 'zoom',
-    intro: 'סיבוב התקריב! מצלמים מקרוב מאוד חלק קטן מהפנים או מהיד. התמונה תיפתח לאט לאט.',
-    prompts: ['צלמו מקרוב מאוד את העין של אחד מכם', 'צלמו מקרוב את כף היד של אחד מכם', 'צלמו מקרוב את האוזן של אחד מכם', 'צלמו מקרוב את האף של אחד מכם', 'צלמו מקרוב את החיוך של אחד מכם', 'צלמו מקרוב את הגבה של אחד מכם', 'צלמו מקרוב את הנעל של אחד מכם'] },
+  body: { title: 'תקריב 🔍', desc: 'מצלמים מקרוב נעל או יד, וצריך לזהות של מי', kind: 'photo', capture: 'environment', seconds: 40, guessSec: 15, show: 'zoom',
+    intro: 'סיבוב התקריב! מצלמים מקרוב מאוד נעל או יד של אחד מכם. התמונה תיפתח לאט לאט, ואתם מנחשים של מי.',
+    prompts: ['צלמו מקרוב מאוד את הנעל של אחד מכם', 'צלמו מקרוב את כף היד של אחד מכם', 'צלמו מקרוב את האגודל של אחד מכם', 'צלמו מקרוב את הגרב של אחד מכם', 'צלמו מקרוב את השעון או הצמיד של אחד מכם'] },
   dates: { title: 'ימי הולדת 🎂', desc: 'כותבים ימי הולדת ויום נישואין, ואז מחברים שמות לתאריכים הכי מהר', kind: 'dates', seconds: 85, guessSec: 70, mode: 'match',
     intro: 'סיבוב ימי ההולדת! כל זוג כותב את ימי ההולדת ואת יום הנישואין. אחר כך כולם מחברים כל שם לתאריך שלו. הזוג שמחבר הכול נכון הכי מהר מקבל בונוס!',
     prompts: ['כתבו את ימי ההולדת שלכם ואת יום הנישואין'] },
   gallery: { title: 'מהגלריה 📱', desc: 'שולחים תמונה מהגלריה בטלפון, וכולם מנחשים של מי הטלפון', kind: 'photo', capture: 'gallery', seconds: 40, guessSec: 15, show: 'gallery',
     intro: 'סיבוב הגלריה! כל זוג שולח תמונה מהגלריה בטלפון, לפי המשימה. התמונה תתגלה לאט, ואתם מנחשים מהטלפון של מי היא הגיעה.',
     prompts: ['שלחו את התמונה האחרונה שצילמתם של אוכל', 'שלחו תמונה של נוף שצילמתם', 'שלחו את התמונה הכי מצחיקה בגלריה, בלי אנשים', 'שלחו צילום של משהו שקניתם לאחרונה', 'שלחו תמונה מהטלפון מלפני שנה בערך, בלי אנשים', 'שלחו צילום מסך של משהו ששמחתם לראות'] },
+  lies: { title: 'אמת או שקר 🤥', desc: 'כל זוג כותב 2 דברים אמיתיים ושקר אחד, וכולם מנחשים מה השקר', kind: 'truths', seconds: 85, guessSec: 15, mode: 'lies',
+    intro: 'אמת או שקר! כל זוג כותב שני דברים אמיתיים על עצמו ודבר אחד שקרי. אחר כך כולם צריכים לגלות מה השקר.',
+    prompts: ['כתבו 2 דברים אמיתיים עליכם ודבר אחד שקרי שנשמע אמיתי'] },
   text: { title: 'מי כתב? ✍️', desc: 'עונים בכתב, וכולם מנחשים מי כתב', kind: 'text', seconds: 55, guessSec: 10, show: 'text',
     intro: 'מי כתב? כל זוג כותב תשובה, וכולם מנחשים של מי היא.',
     prompts: ['מה הדבר הכי מצחיק שקרה לכם השנה?', 'מה הזיכרון הכי טוב שלכם מהילדות?', 'תארו את המשפחה בשלוש מילים', 'איזו כותרת תהיה לסרט על החיים שלכם?', 'איזו פדיחה קטנה קרתה לכם לאחרונה?', 'איזה משפט אתם אומרים הכי הרבה?', 'מה הדבר הכי טעים שאכלתם השנה?', 'אם הייתם יכולים לחזור יום אחד אחורה, לאיזה יום?'] },
@@ -243,7 +246,7 @@ const ROUNDS = {
       '...יזכרו את כל ימי ההולדת במשפחה', '...ינצחו במשחק הזה', '...ישרפו את הלביבות', '...יאכלו סופגנייה בלי ללכלך את הפנים', '...יהיו הראשונים לשיר בהדלקה', '...יאבדו את המפתחות',
       '...יצחקו הכי חזק מבדיחה', '...יצלמו הכי הרבה תמונות הערב', '...יגיעו בדיוק בזמן', '...יארגנו את המפגש המשפחתי הבא'] }
 };
-const ROUND_ORDER = ['voice', 'gallery', 'dates', 'text', 'quiz', 'faces', 'mimic', 'draw', 'sketch', 'likely'];
+const ROUND_ORDER = ['voice', 'body', 'dates', 'lies', 'quiz', 'text', 'faces', 'mimic', 'draw', 'sketch', 'likely'];
 // first answer is the correct one; options are shuffled in the game
 const QUIZ = [
   ['כמה נרות דולקים בחנוכייה בלילה השמיני, כולל השמש?', '9', '8', '10', '7'],
@@ -786,6 +789,7 @@ function personalize(msg, t) {
   }
   if (m.t === 'vote' && H.votes.has(t.id)) return { t: 'wait', text: 'הצבעתם! ✔ מחכים לשאר' };
   if (m.t === 'quiz' && H.answers.has(t.id)) return { t: 'wait', text: 'עניתם! ✔ התשובה תתגלה על המסך' };
+  if (m.t === 'lie') { if (H.answers.has(t.id)) return { t: 'wait', text: 'עניתם! ✔ התשובה תתגלה על המסך' }; m.mine = m.owner === t.id; delete m.owner; }
   if (m.t === 'build') {
     if (H.builds.has(t.id)) return { t: 'wait', text: 'נשלח! ✔ מחכים לשאר' };
     if (!H.puzzles.get(t.id)) H.puzzles.set(t.id, makePuzzle(t.id));
@@ -833,6 +837,10 @@ function hostOnData(conn, m) {
     } else if (m.kind === 'photo' || m.kind === 'draw') {
       const src = String(m.data || ''); sub.data = src.startsWith('data:image/') ? src : '';
       sub.ready = loadImg(sub.data).then(img => { if (img) sub.img = img; else sub.failed = true; });
+    } else if (m.kind === 'truths') {
+      const d = m.data || {}, clean = v => String(v || '').trim().slice(0, 120);
+      sub.st = [clean(d.t1), clean(d.t2), clean(d.lie)]; sub.ready = Promise.resolve();
+      if (sub.st.some(x => !x)) sub.failed = true;
     } else if (m.kind === 'dates') {
       const d = m.data || {}, clean = v => String(v || '').trim().slice(0, 24);
       sub.people = (Array.isArray(d.people) ? d.people : []).slice(0, 2).map(p => ({ name: clean(p && p.name), date: clean(p && p.date) })).filter(p => p.name && p.date);
@@ -850,7 +858,7 @@ function hostOnData(conn, m) {
     send(t, { t: 'wait', text: 'נשלח! ✔ התשובה תתגלה על המסך' });
     updateCounts(); return;
   }
-  if (m.t === 'answer' && H.phase === 'quiz' && !H.answers.has(t.id)) {
+  if (m.t === 'answer' && (H.phase === 'quiz' || (H.phase === 'lie' && t.id !== H.items[H.lq].owner)) && !H.answers.has(t.id)) {
     const i = Number(m.i); if (!(i >= 0 && i < 4)) return;
     H.answers.set(t.id, { i, at: now }); SFX.pop();
     send(t, { t: 'wait', text: 'עניתם! ✔ התשובה תתגלה על המסך' });
@@ -913,6 +921,7 @@ function skip() {
   broadcast({ t: 'wait', text: 'דילגנו ⏭️', big: '⏭️' });
   if (ph === 'guess' || (ph === 'reveal' && H.items && H.round && !H.round.R.mode)) return nextItem();
   if (ph === 'quiz') return nextQuiz();
+  if (ph === 'lie' || (ph === 'reveal' && H.round && H.round.R.mode === 'lies')) return nextLie();
   if (ph === 'vote') return nextVote();
   if (ph === 'intro') return nextRound();
   return showBoard();
@@ -926,10 +935,10 @@ function timerEls() {
 }
 function updateCounts() {
   const box = $('#done'); if (!box) return;
-  const map = { task: H.subs, guess: H.guesses, vote: H.votes, build: H.builds, quiz: H.answers, match: H.matches }[H.phase];
+  const map = { task: H.subs, guess: H.guesses, vote: H.votes, build: H.builds, quiz: H.answers, lie: H.answers, match: H.matches }[H.phase];
   if (!map) return;
   // shows only WHO answered, never whether they were right; the owner appears like everyone else
-  box.replaceChildren(...allTeams().map(t => { const d = map.has(t.id); return h('span', { class: 'pchip' + (d ? ' ok' : ' gray'), style: '--tc:' + t.color }, avatar(t, 78), h('div', {}, (d ? '✋ ' : '') + t.name)); }));
+  box.replaceChildren(...allTeams().filter(t => !(H.phase === 'lie' && t.id === H.items[H.lq].owner)).map(t => { const d = map.has(t.id); return h('span', { class: 'pchip' + (d ? ' ok' : ' gray'), style: '--tc:' + t.color }, avatar(t, 78), h('div', {}, (d ? '✋ ' : '') + t.name)); }));
 }
 function topBar() {
   const r = H.round && H.ri < H.plan.length ? `סיבוב ${H.ri + 1} מתוך ${H.plan.length}` : gameTitle();
@@ -1055,6 +1064,7 @@ async function endTask() {
   const good = subs.filter(s => !s.failed && (s.kind !== 'text' || s.text));
   if (R.mode === 'build') return prepareBuild(good);
   if (R.mode === 'match') return prepareMatch(good);
+  if (R.mode === 'lies') return startLies(good);
   if (R.show === 'costume' && (GEMKEY || window.GEMINI_MOCK)) {
     show(h('div', { class: 'center' }, h('div', { class: 'huge speaker' }, '🪄'), h('h2', {}, 'הופך את כולם למכבים...'), h('p', {}, 'זה לוקח עד חצי דקה')));
     say('רגע, אני הופך את כולכם למכבים...');
@@ -1330,6 +1340,62 @@ async function endQuiz() {
   SFX.reveal();
   say('התשובה הנכונה: ' + Q.options[Q.c] + '. ' + (right.length ? 'הכי מהירים: ' + right[0].t.name + '!' : 'אף אחד לא צדק!'));
   H.auto = setTimeout(() => { if (H.phase === 'reveal') nextQuiz(); }, 5000);
+}
+
+/* ---------- truth or lie ---------- */
+function startLies(subs) {
+  H.items = shuffle(subs.filter(x => x.st)).map(x => { const order = shuffle([0, 1, 2]); return { owner: x.owner, st: order.map(i => x.st[i]), lie: order.indexOf(2) }; });
+  if (!H.items.length) return noAnswers();
+  H.lq = -1; nextLie();
+}
+function lieCards(it, reveal) {
+  return h('div', { style: 'display:grid;gap:12px;max-width:900px;margin:12px auto' }, it.st.map((x, i) =>
+    h('div', { class: 'qopt' + (reveal ? (i === it.lie ? ' win' : ' dim') : ''), style: 'background:' + (reveal && i === it.lie ? '#e0234e' : QCOL[i]) + ';font-size:clamp(20px,2.6vw,30px);text-align:right' },
+      QSHP[i] + ' ' + x + (reveal ? (i === it.lie ? '  ← שקר! 🤥' : '  ✔ אמת') : ''))));
+}
+function nextLie() {
+  stopTick();
+  H.lq++;
+  if (H.lq >= H.items.length) return showBoard();
+  setNext(endLie);
+  const it = H.items[H.lq], owner = H.teams.get(it.owner);
+  H.bonusNow = H.items.length >= 2 && H.lq === H.items.length - 1;
+  H.answers = new Map(); H.phase = 'lie'; nextDrama();
+  H.total = H.round.R.guessSec * 1000; H.itemStart = Date.now(); H.deadline = H.itemStart + H.total;
+  broadcast({ t: 'lie', owner: it.owner, name: owner.name, img: owner.img || null, st: it.st, bonus: H.bonusNow, _deadline: H.deadline });
+  show(h('div', { class: 'center' }, topBar(), bonusBanner(), avatar(owner, 100, 'popin'), h('h1', {}, 'מה השקר של ' + owner.name + '?'), lieCards(it, false), ...timerEls(), h('div', { class: 'chips', id: 'done' })));
+  updateCounts(); updateTimer(); if (H.bonusNow) SFX.bonus();
+  say((H.bonusNow ? 'שאלת בונוס! ' : '') + 'מה השקר של ' + owner.name + '?');
+  startTick(() => {
+    const on = onlineTeams().filter(t => t.id !== it.owner);
+    if (Date.now() >= H.deadline || (on.length && on.every(t => H.answers.has(t.id)))) endLie();
+  });
+}
+async function endLie() {
+  if (H.phase !== 'lie') return;
+  stopTick(); H.phase = 'suspense';
+  await suspenseScreen('והשקר הוא...', '', 1.6);
+  H.phase = 'reveal'; setNext(nextLie);
+  const it = H.items[H.lq], owner = H.teams.get(it.owner), worth = H.bonusNow ? PTS.bonus : PTS.correct, rows = [];
+  for (const t of onlineTeams()) {
+    if (t.id === it.owner) continue;
+    const a = H.answers.get(t.id);
+    if (!a) { send(t, { t: 'result', ok: false, missed: true, answer: it.st[it.lie], total: t.score }); continue; }
+    const ok = a.i === it.lie, ms = a.at - H.itemStart, pts = ok ? worth : 0;
+    t.score += pts; recordRT(t, ms); rows.push({ t, ok, pts, ms });
+    send(t, { t: 'result', ok, pts, answer: it.st[it.lie], total: t.score, lie: true });
+  }
+  const fooled = rows.filter(r => !r.ok).length;
+  send(owner, { t: 'result', mine: true, wrong: fooled, total: owner.score });
+  H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀' };
+  rows.sort((a, b) => (b.ok - a.ok) || (a.ms - b.ms));
+  const last = H.lq + 1 >= H.items.length;
+  show(h('div', { class: 'center' }, topBar(), avatar(owner, 80), h('h2', {}, 'השקר של ' + owner.name + ':'), lieCards(it, true),
+    h('ul', { class: 'res' }, rows.map(r => h('li', {}, h('span', {}, avatar(r.t, 36), ' ', (r.ok ? '✅ ' : '❌ ') + r.t.name + (r.ok ? ' (' + secs(r.ms) + ' שנ׳)' : '')), h('b', {}, r.ok ? '+' + r.pts : '0')))),
+    h('div', { class: 'flex' }, h('button', { onclick: nextLie }, last ? 'לטבלת הניקוד ←' : 'הבא ←'), h('button', { class: 'ghost', onclick: skip }, '⏭️ דלגו'))));
+  SFX.reveal();
+  say('השקר היה: ' + it.st[it.lie] + '. ' + (fooled ? fooled + ' זוגות נפלו בפח!' : 'כולם גילו!'));
+  H.auto = setTimeout(() => { if (H.phase === 'reveal') nextLie(); }, 8000);
 }
 
 /* ---------- birthdays & anniversaries matching race ---------- */
@@ -1638,6 +1704,7 @@ function playerOnData(m) {
     case 'task': buzz(); showTaskP(m); break;
     case 'guess': buzz(); showGuessP(m); break;
     case 'quiz': buzz(); showQuizP(m); break;
+    case 'lie': buzz(); showLieP(m); break;
     case 'vote': buzz(); showVoteP(m); break;
     case 'build': buzz(); showBuildP(m); break;
     case 'match': buzz(); showMatchP(m); break;
@@ -1668,11 +1735,18 @@ function showTaskP(m) {
   if (m.kind === 'audio') return audioTask(head);
   if (m.kind === 'draw') return drawTask(head);
   if (m.kind === 'dates') return datesTask(head);
+  if (m.kind === 'truths') return truthsTask(head);
   return textTask(head);
 }
 function textTask(head, note) {
   const ta = h('textarea', { rows: 3, maxlength: 140, placeholder: 'כתבו כאן...' });
   pShow(...head, note ? h('p', {}, note) : null, ta, h('div', { class: 'big-btns' }, h('button', { onclick: () => { const v = ta.value.trim(); if (v) submit('text', v); } }, 'שלחו ✔')));
+}
+function truthsTask(head) {
+  const mk = ph => h('input', { placeholder: ph, maxlength: 120 });
+  const t1 = mk('דבר אמיתי ראשון'), t2 = mk('דבר אמיתי שני'), lie = mk('השקר (שיישמע אמיתי!)');
+  const go = () => { if (![t1, t2, lie].every(x => x.value.trim())) return [t1, t2, lie].find(x => !x.value.trim()).focus(); submit('truths', { t1: t1.value.trim(), t2: t2.value.trim(), lie: lie.value.trim() }); };
+  pShow(...head, h('div', { class: 'form' }, h('b', {}, '✔ אמת'), t1, t2, h('b', {}, '🤥 שקר'), lie), h('div', { class: 'big-btns' }, h('button', { onclick: go }, 'שלחו ✔')));
 }
 function datesTask(head) {
   const mk = ph => h('input', { placeholder: ph, maxlength: 24 });
@@ -1781,6 +1855,12 @@ function showQuizP(m) {
   pShow(m.bonus ? h('div', { class: 'bonus' }, '⭐ בונוס! ' + PTS.bonus + ' נקודות') : null, h('h3', {}, 'שאלה ' + m.n), h('h2', {}, m.q), ...pTimer(m.sec),
     h('div', { class: 'opts' }, m.options.map((o, i) => h('button', { style: 'background:' + QCOL[i] + ';min-height:110px', onclick: () => { if (psend({ t: 'answer', i })) pShow(h('div', { class: 'huge' }, '🤞'), h('h2', {}, 'עניתם: ' + o), h('p', {}, 'התשובה תתגלה על המסך')); } }, QSHP[i] + ' ' + o))));
 }
+function showLieP(m) {
+  stopRec();
+  if (m.mine) return pShow(h('div', { class: 'huge' }, '🤫'), h('h2', {}, 'אלה הדברים שלכם!'), h('p', {}, 'שבו בשקט ותראו מי נופל בפח'), ...pTimer(m.sec));
+  pShow(m.bonus ? h('div', { class: 'bonus' }, '⭐ בונוס! ' + PTS.bonus + ' נקודות') : null, avatar({ img: m.img, name: m.name }, 70), h('h2', {}, 'מה השקר של ' + m.name + '?'), ...pTimer(m.sec),
+    h('div', { style: 'display:grid;gap:10px;max-width:520px;margin:10px auto' }, m.st.map((x, i) => h('button', { style: 'background:' + QCOL[i] + ';color:#fff;text-align:right;font-size:19px', onclick: () => { if (psend({ t: 'answer', i })) pShow(h('div', { class: 'huge' }, '🤞'), h('h2', {}, 'בחרתם: ' + x), h('p', {}, 'התשובה תתגלה על המסך')); } }, QSHP[i] + ' ' + x))));
+}
 function showVoteP(m) {
   stopRec();
   pShow(h('h2', {}, m.q + '?'), ...pTimer(m.sec),
@@ -1852,7 +1932,7 @@ function showResultP(m) {
   if (m.mine) return pShow(h('div', { class: 'huge popin' }, '🕵️'), h('h2', {}, m.wrong ? `${m.wrong} זוגות לא זיהו אתכם!` : 'כולם זיהו אתכם 😅'), h('p', {}, 'סה"כ: ' + m.total));
   if (m.missed) return pShow(h('div', { class: 'huge popin' }, '🐢'), h('h2', {}, 'לא הספקתם!'), h('p', {}, m.build ? m.answer : 'התשובה: ' + m.answer), h('p', {}, 'סה"כ: ' + m.total));
   pShow(h('div', { class: 'huge popin' }, m.ok ? '✅' : '❌'), h('h1', { class: m.pts ? 'plus' : '' }, m.pts ? '+' + m.pts : 'לא נכון'),
-    m.build ? h('p', {}, m.answer) : !m.ok ? h('p', {}, (m.vote ? 'הרוב בחר: ' : m.quiz ? 'התשובה הנכונה: ' : 'זה היה: ') + m.answer) : null, h('p', {}, 'סה"כ: ' + m.total));
+    m.build ? h('p', {}, m.answer) : !m.ok ? h('p', {}, (m.vote ? 'הרוב בחר: ' : m.quiz ? 'התשובה הנכונה: ' : m.lie ? 'השקר היה: ' : 'זה היה: ') + m.answer) : null, h('p', {}, 'סה"כ: ' + m.total));
 }
 
 /* ===================== start ===================== */
