@@ -239,7 +239,7 @@ const ROUNDS = {
       '...יזכרו את כל ימי ההולדת במשפחה', '...ינצחו במשחק הזה', '...ישרפו את הלביבות', '...יאכלו סופגנייה בלי ללכלך את הפנים', '...יהיו הראשונים לשיר בהדלקה', '...יאבדו את המפתחות',
       '...יצחקו הכי חזק מבדיחה', '...יצלמו הכי הרבה תמונות הערב', '...יגיעו בדיוק בזמן', '...יארגנו את המפגש המשפחתי הבא'] }
 };
-const ROUND_ORDER = ['selfie', 'quiz', 'voice', 'body', 'dates', 'text', 'faces', 'mimic', 'draw', 'sketch', 'likely'];
+const ROUND_ORDER = ['quiz', 'voice', 'body', 'dates', 'text', 'faces', 'mimic', 'draw', 'sketch', 'likely'];
 // first answer is the correct one; options are shuffled in the game
 const QUIZ = [
   ['כמה נרות דולקים בחנוכייה בלילה השמיני, כולל השמש?', '9', '8', '10', '7'],
@@ -959,18 +959,18 @@ function viewLobby() {
   show(h('div', { class: 'center', style: 'max-width:1150px' }, topBar(),
     h('h1', { id: 'ttl' }, '🕎 ' + gameTitle()),
     h('div', { class: 'flex' }, h('span', {}, 'שם המשפחה:'), famIn),
-    h('div', { class: 'lobby', style: 'margin-top:14px' },
-      h('div', { class: 'card' }, h('h3', {}, 'סרקו כדי להצטרף'),
-        location.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? h('p', { style: 'color:#ff9bb0' }, '⚠️ המסך לא פתוח מאתר אינטרנט מאובטח, ולכן הברקוד לא יעבוד בטלפונים.') : null,
-        qr, h('div', { class: 'code' }, H.code), h('div', { class: 'small' }, joinUrl()),
-        h('h3', {}, `הצטרפו (${teams.length})`),
-        lobbyTeams(), h('p', { class: 'small' }, 'לחצו על תמונה כדי לשנות את השם של הזוג'),
-        h('p', { class: 'small', id: 'narstatus' }, narStatus()),
-        gemBox(),
+    h('div', { class: 'card', style: 'max-width:760px;margin:14px auto 0' }, h('h3', {}, 'סרקו כדי להצטרף'),
+      location.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? h('p', { style: 'color:#ff9bb0' }, '⚠️ המסך לא פתוח מאתר אינטרנט מאובטח, ולכן הברקוד לא יעבוד בטלפונים.') : null,
+      qr, h('div', { class: 'code' }, H.code),
+      h('h3', {}, `הצטרפו (${teams.length})`),
+      lobbyTeams(), h('p', { class: 'small' }, 'לחצו על תמונה כדי לשנות את השם של הזוג'),
+      h('div', { style: 'margin:16px 0 8px' }, h('button', { onclick: startGame, disabled: teams.length < 2, style: 'font-size:26px;padding:16px 36px' }, teams.length < 2 ? 'צריך לפחות 2 זוגות' : 'יאללה, מתחילים! ▶')),
+      h('div', { class: 'flex' },
+        h('button', { class: 'ghost tiny', onclick: () => { H.showRounds = !H.showRounds; H.view(); } }, H.showRounds ? 'סגירת הגדרות ⚙️' : 'הגדרות ⚙️'),
         h('button', { class: 'ghost tiny', onclick: () => say('בדיקה, בדיקה. שומעים אותי?') }, 'בדיקת קריין')),
-      h('div', { class: 'card rounds' }, h('h3', {}, 'אילו סיבובים לשחק?'), checks,
-        h('div', { style: 'margin-top:16px' }, h('button', { onclick: startGame, disabled: teams.length < 2 }, teams.length < 2 ? 'צריך לפחות 2 זוגות' : 'יאללה, מתחילים! ▶')))
-    )));
+      h('p', { class: 'small', id: 'narstatus' }, narStatus())),
+    // the round list stays hidden unless the host opens the settings
+    h('div', { class: 'card rounds', style: 'max-width:760px;margin:14px auto;display:' + (H.showRounds ? 'block' : 'none') }, h('h3', {}, 'אילו סיבובים לשחק?'), checks)));
   try { new QRCode(qr, { text: joinUrl(), width: 220, height: 220 }); } catch { qr.textContent = joinUrl(); }
 }
 function lobbyTeams() {
