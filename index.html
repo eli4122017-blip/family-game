@@ -285,6 +285,13 @@ function sndInit(ctx) {
   SND.master = ctx.createGain(); SND.master.gain.value = 0.9; SND.master.connect(ctx.destination);
   SND.music = ctx.createGain(); SND.music.gain.value = 0.32; SND.music.connect(SND.master);
   SND.sfx = ctx.createGain(); SND.sfx.gain.value = 0.8; SND.sfx.connect(SND.master);
+  try {
+    const len = Math.floor(ctx.sampleRate * 3), imp = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = imp.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4); }
+    const rev = ctx.createConvolver(); rev.buffer = imp; rev.connect(SND.master);
+    const wm = ctx.createGain(); wm.gain.value = 0.45; SND.music.connect(wm); wm.connect(rev);
+    const ws = ctx.createGain(); ws.gain.value = 0.35; SND.sfx.connect(ws); ws.connect(rev);
+  } catch (e) { console.warn(e); }
 }
 function tone(t, midi, dur, o = {}) {
   const c = SND.ctx; if (!c) return;
@@ -325,6 +332,34 @@ function taiko(t, vol = 0.6) {
 const hat = (t, vol = 0.05) => noise(t, 0.05, { vol, freq: 8000 });
 const snare = (t, vol = 0.18) => { noise(t, 0.16, { vol, freq: 1800, type: 'bandpass' }); tone(t, 50, 0.08, { type: 'triangle', vol: vol * 0.6 }); };
 const click = (t, hi, vol = 0.08) => tone(t, hi ? 96 : 91, 0.03, { type: 'sine', vol, attack: 0.001, release: 0.02 });
+// three detuned saws = big orchestral strings / brass
+function supersaw(t, midi, dur, o = {}) {
+  const c = SND.ctx; if (!c) return;
+  const { vol = 0.05, dest = SND.music, cutoff = 1800, cutoffEnd = null, attack = 0.01, release = 0.1 } = o;
+  const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(cutoff, t);
+  if (cutoffEnd) f.frequency.exponentialRampToValueAtTime(cutoffEnd, t + dur);
+  const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+  g.gain.setValueAtTime(vol, t + Math.max(attack, dur - release)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  f.connect(g); g.connect(dest);
+  [-14, 0, 14].forEach(dt => { const osc = c.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = MIDI(midi); osc.detune.value = dt; osc.connect(f); osc.start(t); osc.stop(t + dur + 0.05); });
+}
+function timpani(t, midi, vol = 0.45, dest = SND.music) {
+  const c = SND.ctx; if (!c) return; const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(MIDI(midi) * 1.5, t); o.frequency.exponentialRampToValueAtTime(MIDI(midi), t + 0.08);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + 1.2);
+  noise(t, 0.25, { vol: vol * 0.3, freq: 400, type: 'lowpass', dest });
+}
+const crash = (t, vol = 0.18, dest = SND.music) => noise(t, 2.4, { vol, freq: 4500, dest });
+function riser(t, dur, vol = 0.18, dest = SND.music) {
+  const c = SND.ctx; if (!c) return;
+  if (!NOISE) noise(t, 0.01, { vol: 0 });
+  const s = c.createBufferSource(); s.buffer = NOISE; s.loop = true;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur);
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur);
+  s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + dur + 0.05);
+}
+function choir(t, notes, dur, vol = 0.035) { notes.forEach(n => { tone(t, n, dur, { type: 'sine', vol, attack: 0.6, release: 0.9 }); tone(t, n + 12, dur, { type: 'triangle', vol: vol * 0.4, attack: 0.8, release: 0.9 }); }); }
 
 const TRACKS = {
   lobby: { bpm: 118, steps: 64, play(s, t) {
@@ -336,69 +371,82 @@ const TRACKS = {
     if (mel[b]) tone(t, mel[b], 0.2, { type: 'square', vol: 0.06, cutoff: 2600 });
     if (b === 0 || b === 8) kick(t, 0.4); if (b === 4 || b === 12) snare(t, 0.1); if (b % 2 === 0) hat(t, 0.025);
   } },
-  task: { bpm: 104, steps: 64, play(s, t) {
-    const chords = [[64, 67, 71], [60, 64, 67], [55, 59, 62], [62, 66, 69]];
-    const bar = Math.floor(s / 16), b = s % 16, ch = chords[bar];
-    if (b % 2 === 0) { const arp = [ch[0], ch[1], ch[2], ch[0] + 12]; tone(t, arp[(b / 2) % 4] + 12, 0.12, { type: 'sine', vol: 0.12, attack: 0.002 }); }
-    if (b % 4 === 0) tone(t, ch[0] - 24, 0.25, { type: 'triangle', vol: 0.22 });
-    if (b === 0 || b === 10) kick(t, 0.32); if (b % 4 === 2) hat(t, 0.03);
+  task: { bpm: 112, steps: 64, play(s, t) { // heroic adventure, D minor
+    const b = s % 16, bar = Math.floor(s / 16), r = [50, 46, 48, 45][bar];
+    if (b % 2 === 0) supersaw(t, r + 12 + [0, 7, 12, 7][(b / 2) % 4], 0.15, { vol: 0.03, cutoff: 1500, release: 0.06 });
+    if (b === 0 || b === 8) supersaw(t, r - 12, 0.6, { vol: 0.05, cutoff: 650 });
+    if (b === 0) choir(t, [r + 12, r + 15 + (bar === 3 ? 1 : 0), r + 19], 2.2, 0.025);
+    if ([0, 6, 8, 14].includes(b)) taiko(t, 0.38);
+    if (b % 4 === 2) hat(t, 0.02);
   } },
-  task2: { bpm: 122, steps: 32, play(s, t) {
-    const b = s % 16, bar = Math.floor(s / 16);
-    const notes = bar ? [67, 71, 74, 79, 74, 71, 67, 62] : [69, 72, 76, 81, 76, 72, 69, 64];
-    if (b % 2 === 0) tone(t, notes[b / 2], 0.09, { type: 'triangle', vol: 0.11, attack: 0.002, release: 0.05 });
-    if (b % 4 === 0) tone(t, notes[0] - 24, 0.2, { type: 'triangle', vol: 0.22 });
-    if (b === 4 || b === 12) noise(t, 0.12, { vol: 0.12, freq: 1300, type: 'bandpass' });
-    if (b === 0 || b === 8) kick(t, 0.3); hat(t, 0.015);
+  task2: { bpm: 100, steps: 64, play(s, t) { // mysterious march, A minor
+    const b = s % 16, bar = Math.floor(s / 16), r = [45, 41, 43, 40][bar];
+    tone(t, r + 24 + [0, 3, 7, 12, 7, 3, 0, 3][b % 8], 0.09, { type: 'triangle', vol: 0.07, attack: 0.002, release: 0.05 });
+    if (b % 4 === 0) supersaw(t, r - 12, 0.35, { vol: 0.04, cutoff: 500 });
+    if (b === 0) choir(t, [r + 12, r + 15 + (bar === 3 ? 1 : 0), r + 19], 2.6, 0.03);
+    if (b === 0 || b === 10) timpani(t, r - 12, 0.4);
+    if (b === 4 || b === 12) snare(t, 0.05);
   } },
-  suspense: { bpm: 84, steps: 64, drone: 33, tense: true, play(s, t) {
+  suspense: { bpm: 84, steps: 64, drone: 33, tense: true, play(s, t) { // ticking clock and heartbeat
     const T = SND.tension, b = s % 16, bar = Math.floor(s / 16);
     const pads = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
-    if (b === 0) pads[bar].forEach(n => tone(t, n, 2.2, { type: 'sine', vol: 0.05 + T * 0.03, attack: 0.4, release: 0.8 }));
-    if (b % 4 === 0) click(t, (b / 4) % 2 === 0, 0.06 + T * 0.05);
-    if (b === 0 || b === 3 || (T > 0.4 && (b === 8 || b === 11))) kick(t, 0.25 + T * 0.25);
-    if (T > 0.7 && b % 2 === 1) hat(t, 0.02 + T * 0.02);
-    if (T > 0.85 && b % 4 === 2) tone(t, 81 + (bar % 2), 0.08, { type: 'square', vol: 0.03, cutoff: 3000 });
+    if (b === 0) { choir(t, pads[bar], 2.4, 0.035 + T * 0.02); supersaw(t, pads[bar][0] - 24, 2.2, { vol: 0.04, cutoff: 400, attack: 0.3, release: 0.6 }); }
+    if (b % 4 === 0) click(t, (b / 4) % 2 === 0, 0.07 + T * 0.05);
+    if (b === 0 || b === 3 || (T > 0.4 && (b === 8 || b === 11))) kick(t, 0.3 + T * 0.25);
+    if (T > 0.6) supersaw(t, 81 + (b % 2), 0.07, { vol: 0.012 + T * 0.015, cutoff: 4000, release: 0.03 });
+    if (bar === 3 && b === 0) riser(t, 2.2, 0.08 + T * 0.08);
   } },
-  drama1: { bpm: 138, steps: 64, tense: true, play(s, t) { // action ostinato in D minor
-    const T = SND.tension, b = s % 16, bar = Math.floor(s / 16);
-    const roots = [50, 46, 48, 45], r = roots[bar];
+  drama1: { bpm: 140, steps: 64, tense: true, play(s, t) { // battle: string ostinato, taiko, brass hits
+    const T = SND.tension, b = s % 16, bar = Math.floor(s / 16), r = [50, 46, 48, 45][bar];
     const off = [0, 0, 12, 0, 7, 0, 12, 0, 0, 0, 12, 0, 7, 0, 10, 7];
-    tone(t, r + off[b], 0.09, { type: 'sawtooth', vol: 0.035 + T * 0.02, cutoff: 1300 + T * 1200, attack: 0.003, release: 0.04 });
-    if (b === 0) [r, r + 3 + (bar === 3 ? 1 : 0), r + 7].forEach(n => tone(t, n + 12, 0.55, { type: 'sawtooth', vol: 0.06, cutoff: 1700 }));
-    if ([0, 3, 6, 10].includes(b)) taiko(t, 0.45 + T * 0.25);
-    if (b === 12 || b === 14) tone(t, 38, 0.2, { type: 'triangle', vol: 0.28 });
-    if (T > 0.55) hat(t, 0.02 + T * 0.02);
+    supersaw(t, r + off[b], 0.09, { vol: 0.03 + T * 0.02, cutoff: 1200 + T * 2000, attack: 0.003, release: 0.04 });
+    if (b === 0 || b === 6 || b === 10) [r, r + 3 + (bar === 3 ? 1 : 0), r + 7].forEach(n => supersaw(t, n - 12, 0.4, { vol: 0.04, cutoff: 900 }));
+    if ([0, 3, 6, 10, 12, 14].includes(b)) taiko(t, 0.5 + T * 0.25);
+    if (b === 0) choir(t, [r + 12, r + 15 + (bar === 3 ? 1 : 0), r + 19], 1.7, 0.03);
+    if (bar === 0 && b === 0) crash(t, 0.14);
+    if (T > 0.5) hat(t, 0.02 + T * 0.025);
   } },
-  drama2: { bpm: 92, steps: 64, tense: true, play(s, t) { // chromatic rising tension
+  drama2: { bpm: 92, steps: 64, tense: true, play(s, t) { // countdown: chromatic rise, heartbeat, riser
     const T = SND.tension, b = s % 16, bar = Math.floor(s / 16);
-    if (b % 2 === 0) tone(t, 33 + bar, 0.14, { type: 'square', vol: 0.1, cutoff: 500 });
-    const arp = [0, 3, 7, 12, 15, 12, 7, 3];
-    tone(t, 57 + bar + arp[b % 8], 0.1, { type: 'sine', vol: 0.06 + T * 0.03, attack: 0.003 });
-    if (b === 0 || b === 3 || b === 8 || b === 11) kick(t, 0.3 + T * 0.2);
-    if (bar === 3 && b === 4) noise(t, 1.6, { vol: 0.12, freq: 3000, attack: 1.4, curve: 'lin' });
+    if (b % 2 === 0) supersaw(t, 33 + bar, 0.16, { vol: 0.05, cutoff: 500 });
+    tone(t, 57 + bar + [0, 3, 7, 12, 15, 12, 7, 3][b % 8], 0.1, { type: 'triangle', vol: 0.06 + T * 0.04, attack: 0.003 });
+    if (b === 0 || b === 3 || b === 8 || b === 11) kick(t, 0.35 + T * 0.2);
+    if (b === 0) choir(t, [57 + bar, 60 + bar, 64 + bar], 2.6, 0.03);
+    if (bar === 3 && b === 0) { riser(t, 2.6, 0.14); timpani(t, 33, 0.4); }
     if (T > 0.6 && b % 2) hat(t, 0.03);
   } },
-  drama3: { bpm: 108, steps: 64, tense: true, play(s, t) { // epic choir & brass
+  drama3: { bpm: 108, steps: 64, tense: true, play(s, t) { // epic: choir, brass melody, timpani
     const T = SND.tension, b = s % 16, bar = Math.floor(s / 16);
     const pads = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]];
-    if (b === 0) pads[bar].forEach(n => { tone(t, n, 2.3, { type: 'sine', vol: 0.045, attack: 0.5, release: 0.8 }); tone(t, n + 12, 2.3, { type: 'triangle', vol: 0.02, attack: 0.6, release: 0.8 }); });
+    if (b === 0) { choir(t, pads[bar], 2.3, 0.045); supersaw(t, pads[bar][0] - 24, 2.2, { vol: 0.05, cutoff: 500, attack: 0.2 }); }
     const mel = [[69,,72,,76,,74,72,71,,,,69,,,,], [65,,69,,72,,71,69,67,,,,65,,,,], [67,,71,,74,,72,71,69,,,,67,,,,], [68,,71,,76,,74,71,68,,,,64,,,,]][bar];
-    if (mel[b]) tone(t, mel[b], 0.26, { type: 'sawtooth', vol: 0.05, cutoff: 2100 });
-    if (b === 0 || b === 8) taiko(t, 0.55);
-    if (bar === 3 && b >= 12) tone(t, 33, 0.12, { type: 'triangle', vol: 0.3 });
-    if (T > 0.6 && b % 4 === 2) snare(t, 0.07);
+    if (mel[b]) supersaw(t, mel[b], 0.3, { vol: 0.04, cutoff: 2200 });
+    if (b === 0 || b === 8) timpani(t, pads[bar][0] - 24, 0.5);
+    if (bar === 3 && b >= 12) timpani(t, 33, 0.25 + (b - 12) * 0.06);
+    if (bar === 0 && b === 0) crash(t, 0.15);
+    if (T > 0.6 && b % 4 === 2) snare(t, 0.08);
   } },
-  board: { bpm: 116, steps: 32, play(s, t) {
+  drama4: { bpm: 120, steps: 64, tense: true, play(s, t) { // thriller: pulsing bass, tremolo strings, booms
+    const T = SND.tension, b = s % 16, bar = Math.floor(s / 16), r = [38, 38, 37, 39][bar];
+    supersaw(t, r + (b % 2 ? 12 : 0), 0.1, { vol: 0.045, cutoff: 600 + T * 800, release: 0.04 });
+    tone(t, 74 + (b % 4 === 0 ? 1 : 0), 0.06, { type: 'sawtooth', vol: 0.012 + T * 0.012, cutoff: 3500, attack: 0.002 });
+    if (b === 0) { timpani(t, r, 0.6); choir(t, [r + 24, r + 27, r + 31], 1.8, 0.03); }
+    if (b === 8) kick(t, 0.45);
+    if (bar === 3 && b === 8) riser(t, 1.0, 0.12);
+    if (T > 0.6) hat(t, 0.025);
+  } },
+  board: { bpm: 116, steps: 32, play(s, t) { // triumph
     const b = s % 16, bar = Math.floor(s / 16);
     const brass = [[60,,64,,67,,72,,,,67,,72,,,,], [65,,69,,72,,77,,,,76,,74,,72,,]][bar];
-    if (brass[b]) tone(t, brass[b], 0.24, { type: 'sawtooth', vol: 0.05, cutoff: 2200 });
-    if (b % 4 === 0) tone(t, (bar ? 53 : 48) - 12, 0.25, { type: 'triangle', vol: 0.25 });
-    if (b % 2 === 0) snare(t, b % 4 === 0 ? 0.08 : 0.04); if (b === 0 || b === 8) kick(t, 0.35);
+    if (brass[b]) supersaw(t, brass[b], 0.26, { vol: 0.045, cutoff: 2400 });
+    if (b === 0) choir(t, bar ? [65, 69, 72] : [60, 64, 67], 1.9, 0.03);
+    if (b % 4 === 0) timpani(t, bar ? 41 : 36, 0.35);
+    if (b % 2 === 0) snare(t, b % 4 === 0 ? 0.08 : 0.04);
+    if (b === 0 && bar === 0) crash(t, 0.12);
   } }
 };
-const DRAMAS = ['drama1', 'suspense', 'drama2', 'drama3'];
-let dramaIdx = Math.floor(Math.random() * 4);
+const DRAMAS = ['drama1', 'drama4', 'suspense', 'drama3', 'drama2'];
+let dramaIdx = Math.floor(Math.random() * 5);
 function nextDrama() { setTrack(DRAMAS[dramaIdx++ % DRAMAS.length]); }
 function setTrack(name) {
   if (!SND.ctx || SND.track === name) return;
@@ -435,12 +483,14 @@ const SFX = {
     if (!SND.ctx) return sleep(sec * 1000);
     const t0 = this.now(), n = Math.floor(sec * 22);
     for (let i = 0; i < n; i++) noise(t0 + i / 22, 0.07, { vol: 0.05 + 0.2 * (i / n), freq: 2000, type: 'bandpass', dest: SND.sfx });
+    riser(t0, sec, 0.12, SND.sfx);
+    for (let i = 0; i < n; i += 3) timpani(t0 + i / 22, 38, 0.1 + 0.25 * (i / n), SND.sfx);
     return sleep(sec * 1000);
   },
   reveal() {
     if (!SND.ctx) return; const t = this.now();
-    noise(t, 1.6, { vol: 0.3, freq: 5000, dest: SND.sfx }); kick(t, 0.7, SND.sfx);
-    [60, 64, 67, 72].forEach(n => tone(t, n, 1.1, { type: 'sawtooth', vol: 0.06, dest: SND.sfx, cutoff: 2400, release: 0.5 }));
+    crash(t, 0.3, SND.sfx); kick(t, 0.8, SND.sfx); timpani(t, 38, 0.7, SND.sfx);
+    [48, 60, 64, 67, 72].forEach(n => supersaw(t, n, 1.3, { vol: 0.045, dest: SND.sfx, cutoff: 2600, cutoffEnd: 800, release: 0.6 }));
   },
   fanfare() {
     if (!SND.ctx) return; const t = this.now();
