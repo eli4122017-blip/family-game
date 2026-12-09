@@ -180,7 +180,8 @@ const store = {
 };
 let FAM = store.get(PREFIX + 'fam') || 'יעקבי';
 // each couple has its own picture; names can be changed from the lobby (click on the picture)
-const PRESET_DEFAULT = [1, 2, 3, 4, 5, 6].map(i => ({ id: 'p' + i, img: 'teams/' + i + '.jpg', name: 'זוג ' + i }));
+const PRESET_NAMES = ['נתנאל ריקי ושוקי', 'תמר שימי ומיכל', 'אבא ואמא', 'מוטי יעל ועדי', 'בני ונחמי ויונתן', 'מוישי מירי יהודה ומיכל'];
+const PRESET_DEFAULT = PRESET_NAMES.map((name, k) => ({ id: 'p' + (k + 1), img: 'teams/' + (k + 1) + '.jpg', name }));
 function presets() { const nm = store.get(PREFIX + 'names') || {}; return PRESET_DEFAULT.map(p => ({ ...p, name: nm[p.id] || p.name })); }
 function avatar(t, size = 44, cls = '') {
   const st = `width:${size}px;height:${size}px;border-color:${(t && t.color) || '#fff'}`;
