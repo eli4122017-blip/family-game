@@ -219,6 +219,9 @@ const ROUNDS = {
   dates: { title: 'ימי הולדת 🎂', desc: 'כותבים ימי הולדת ויום נישואין, ואז מחברים שמות לתאריכים הכי מהר', kind: 'dates', seconds: 85, guessSec: 70, mode: 'match',
     intro: 'סיבוב ימי ההולדת! כל זוג כותב את ימי ההולדת ואת יום הנישואין. אחר כך כולם מחברים כל שם לתאריך שלו. הזוג שמחבר הכול נכון הכי מהר מקבל בונוס!',
     prompts: ['כתבו את ימי ההולדת שלכם ואת יום הנישואין'] },
+  gallery: { title: 'מהגלריה 📱', desc: 'שולחים תמונה מהגלריה בטלפון, וכולם מנחשים של מי הטלפון', kind: 'photo', capture: 'gallery', seconds: 40, guessSec: 15, show: 'gallery',
+    intro: 'סיבוב הגלריה! כל זוג שולח תמונה מהגלריה בטלפון, לפי המשימה. התמונה תתגלה לאט, ואתם מנחשים מהטלפון של מי היא הגיעה.',
+    prompts: ['שלחו את התמונה האחרונה שצילמתם של אוכל', 'שלחו תמונה של נוף שצילמתם', 'שלחו את התמונה הכי מצחיקה בגלריה, בלי אנשים', 'שלחו צילום של משהו שקניתם לאחרונה', 'שלחו תמונה מהטלפון מלפני שנה בערך, בלי אנשים', 'שלחו צילום מסך של משהו ששמחתם לראות'] },
   text: { title: 'מי כתב? ✍️', desc: 'עונים בכתב, וכולם מנחשים מי כתב', kind: 'text', seconds: 55, guessSec: 10, show: 'text',
     intro: 'מי כתב? כל זוג כותב תשובה, וכולם מנחשים של מי היא.',
     prompts: ['מה הדבר הכי מצחיק שקרה לכם השנה?', 'מה הזיכרון הכי טוב שלכם מהילדות?', 'תארו את המשפחה בשלוש מילים', 'איזו כותרת תהיה לסרט על החיים שלכם?', 'איזו פדיחה קטנה קרתה לכם לאחרונה?', 'איזה משפט אתם אומרים הכי הרבה?', 'מה הדבר הכי טעים שאכלתם השנה?', 'אם הייתם יכולים לחזור יום אחד אחורה, לאיזה יום?'] },
@@ -240,7 +243,7 @@ const ROUNDS = {
       '...יזכרו את כל ימי ההולדת במשפחה', '...ינצחו במשחק הזה', '...ישרפו את הלביבות', '...יאכלו סופגנייה בלי ללכלך את הפנים', '...יהיו הראשונים לשיר בהדלקה', '...יאבדו את המפתחות',
       '...יצחקו הכי חזק מבדיחה', '...יצלמו הכי הרבה תמונות הערב', '...יגיעו בדיוק בזמן', '...יארגנו את המפגש המשפחתי הבא'] }
 };
-const ROUND_ORDER = ['voice', 'body', 'dates', 'text', 'quiz', 'faces', 'mimic', 'draw', 'sketch', 'likely'];
+const ROUND_ORDER = ['voice', 'gallery', 'dates', 'text', 'quiz', 'faces', 'mimic', 'draw', 'sketch', 'likely'];
 // first answer is the correct one; options are shuffled in the game
 const QUIZ = [
   ['כמה נרות דולקים בחנוכייה בלילה השמיני, כולל השמש?', '9', '8', '10', '7'],
@@ -1112,7 +1115,7 @@ function viewItem(it) {
   else if (it.kind === 'audio') stage = h('div', {}, h('div', { class: 'speaker' }, '🔊'), h('button', { class: 'ghost', onclick: () => playVoice(it) }, '🔁 השמיעו שוב'));
   else if (it.kind === 'draw') stage = h('img', { class: 'stage popin', src: it.data, style: 'background:#fff' });
   else stage = h('canvas', { class: 'stage', id: 'cv' });
-  const caption = S === 'costume' ? 'מי מסתתר מאחורי בני חשמונאי?' : S === 'zoom' ? 'של מי התקריב הזה?' : S === 'sketch' ? 'מי בתנוחה?' : S === 'voice' ? 'של מי הקול?' : 'של מי זה?';
+  const caption = S === 'gallery' ? 'מהטלפון של מי התמונה?' : S === 'costume' ? 'מי מסתתר מאחורי בני חשמונאי?' : S === 'zoom' ? 'של מי התקריב הזה?' : S === 'sketch' ? 'מי בתנוחה?' : S === 'voice' ? 'של מי הקול?' : 'של מי זה?';
   show(h('div', { class: 'center' }, topBar(), bonusBanner(), h('h2', {}, `${caption} (${H.ii + 1}/${H.items.length})`), stage, ...timerEls(), h('div', { class: 'chips', id: 'done' })));
   updateCounts(); updateTimer();
   const intro = H.bonusNow ? 'שאלת בונוס! ' : '';
@@ -1120,7 +1123,7 @@ function viewItem(it) {
   else say(intro + pick(['של מי זה?', 'תסתכלו טוב...', 'מי זה? מהר!', 'נו, מי מזהה?']));
   if (it.kind === 'photo') {
     const cv = $('#cv');
-    const draw = S === 'costume' ? drawCostumeFrame : S === 'sketch' ? drawSketchFrame : drawZoom;
+    const draw = S === 'costume' ? drawCostumeFrame : S === 'sketch' ? drawSketchFrame : S === 'gallery' ? drawBlur : drawZoom;
     let lastT = -1;
     const loop = () => {
       const t = Math.min(1, (Date.now() - H.itemStart) / H.total);
@@ -1149,6 +1152,13 @@ function drawCostumeFrame(cv, it, t) {
   sctx.putImageData(d, 0, 0);
   ctx.imageSmoothingEnabled = t > 0.5; ctx.drawImage(small, 0, 0, W, Hh);
   if (!it.aiImg) drawCostumes(ctx, it, s);
+}
+function drawBlur(cv, it, t) {
+  const img = it.img; const [W, Hh] = fitSize(img);
+  if (cv.width !== W) { cv.width = W; cv.height = Hh; }
+  const ctx = cv.getContext('2d');
+  ctx.filter = `blur(${lerp(14, 0, clamp01(t * 1.3)).toFixed(1)}px)`;
+  ctx.drawImage(img, 0, 0, W, Hh); ctx.filter = 'none';
 }
 function drawZoom(cv, it, t) {
   const img = it.img; const [W, Hh] = fitSize(img);
@@ -1677,7 +1687,7 @@ function datesTask(head) {
     h('div', { class: 'big-btns' }, h('button', { onclick: go }, 'שלחו ✔')));
 }
 function photoTask(head, capture) {
-  const file = h('input', { type: 'file', accept: 'image/*', capture: capture || 'user', style: 'display:none' });
+  const file = h('input', { type: 'file', accept: 'image/*', capture: capture === 'gallery' ? null : (capture || 'user'), style: 'display:none' });
   const area = h('div', {});
   file.addEventListener('change', async () => {
     const f = file.files[0]; if (!f) return;
@@ -1688,7 +1698,7 @@ function photoTask(head, capture) {
         h('div', { class: 'flex' }, h('button', { onclick: () => submit('photo', data) }, 'שלחו ✔'), h('button', { class: 'ghost', onclick: () => file.click() }, 'שוב 🔄')));
     } catch { area.replaceChildren(h('p', {}, 'משהו השתבש, נסו שוב')); }
   });
-  pShow(...head, file, area, h('div', { class: 'big-btns' }, h('button', { onclick: () => file.click() }, capture === 'environment' ? '📷 צלמו' : '🤳 צלמו')));
+  pShow(...head, file, area, h('div', { class: 'big-btns' }, h('button', { onclick: () => file.click() }, capture === 'gallery' ? '🖼️ בחרו מהגלריה' : capture === 'environment' ? '📷 צלמו' : '🤳 צלמו')));
 }
 function resizeImage(f, max, q) {
   return new Promise((res, rej) => {
