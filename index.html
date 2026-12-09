@@ -40,13 +40,13 @@
   .chip.ok{opacity:1;border-color:#fff;box-shadow:0 0 18px var(--tc)}
   .chip.on{opacity:1}
   .chip.off{opacity:.3}
-  .timer{font-size:clamp(44px,7vw,96px);font-weight:800;color:var(--gold);text-shadow:0 0 24px rgba(255,216,77,.6)}
+  .timer{font-size:clamp(36px,5vw,70px);font-weight:800;color:var(--gold);text-shadow:0 0 24px rgba(255,216,77,.6)}
   .timer.hurry{color:var(--bad);text-shadow:0 0 24px rgba(255,93,122,.8);animation:pulse .5s infinite}
   .bar{height:12px;background:rgba(0,0,0,.35);border-radius:9px;overflow:hidden;width:100%;max-width:720px;margin:8px auto}
   .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold),var(--cyan));width:100%;transition:width .25s linear}
   .ctrls{margin:8px auto;gap:8px}
   .stage{margin:10px auto;max-width:100%}
-  canvas.stage,img.stage{border-radius:22px;border:5px solid var(--gold);max-height:58vh;max-width:100%;background:#000;box-shadow:0 0 40px rgba(255,79,163,.45)}
+  canvas.stage,img.stage{border-radius:22px;border:5px solid var(--gold);max-height:46vh;max-width:100%;background:#000;box-shadow:0 0 40px rgba(255,79,163,.45)}
   .quote{font-size:clamp(28px,4.5vw,54px);background:linear-gradient(135deg,rgba(255,79,163,.28),rgba(47,214,255,.22));border-radius:26px;padding:28px;border:2px solid rgba(255,255,255,.35);line-height:1.35;box-shadow:0 10px 40px rgba(0,0,0,.25)}
   .speaker{font-size:140px;animation:pulse 1s infinite}
   @keyframes pulse{50%{transform:scale(1.12)}}
@@ -95,6 +95,18 @@
   .flex{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
   .cap{position:fixed;top:10px;left:50%;transform:translateX(-50%) translateY(-180%);background:rgba(20,10,60,.92);border:2px solid var(--gold);color:#fff;padding:12px 22px;border-radius:20px;font-size:clamp(18px,2.4vw,28px);max-width:92vw;transition:transform .35s;z-index:9;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
   .cap.show{transform:translateX(-50%) translateY(0)}
+  .av{border-radius:50%;object-fit:cover;border:3px solid #fff;vertical-align:middle;flex:none;background:#333}
+  .pchip{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:17px;font-weight:600;opacity:.55;transition:opacity .3s;min-width:84px}
+  .pchip .av{transition:filter .4s,box-shadow .4s}
+  .pchip.gray .av{filter:grayscale(1) brightness(.55)}
+  .pchip.ok{opacity:1}
+  .pchip.ok .av{box-shadow:0 0 26px var(--tc);animation:pop .55s ease-out both}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px;margin:12px auto}
+  .pcard{padding:0;overflow:hidden;background:rgba(255,255,255,.12);color:#fff;border-radius:20px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+  .pcard img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+  .pcard span{display:block;padding:10px 6px;font-size:19px}
+  .imgbtn{padding:6px !important;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+  .imgbtn img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
   #nextbtn{position:fixed;bottom:14px;right:14px;z-index:8;display:none;font-size:22px;padding:14px 22px}
   #corner{position:fixed;bottom:12px;left:12px;z-index:8;background:#fff;color:#1a1440;border-radius:16px;padding:8px;text-align:center;font-size:13px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none}
   #corner .cq{width:86px;height:86px;margin:auto}
@@ -167,6 +179,14 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 let FAM = store.get(PREFIX + 'fam') || 'יעקבי';
+// each couple has its own picture; names can be changed from the lobby (click on the picture)
+const PRESET_DEFAULT = [1, 2, 3, 4, 5, 6].map(i => ({ id: 'p' + i, img: 'teams/' + i + '.jpg', name: 'זוג ' + i }));
+function presets() { const nm = store.get(PREFIX + 'names') || {}; return PRESET_DEFAULT.map(p => ({ ...p, name: nm[p.id] || p.name })); }
+function avatar(t, size = 44, cls = '') {
+  const st = `width:${size}px;height:${size}px;border-color:${(t && t.color) || '#fff'}`;
+  return t && t.img ? h('img', { src: t.img, class: 'av ' + cls, style: st })
+    : h('span', { class: 'av ' + cls, style: st + `;background:${(t && t.color) || '#555'};display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:${size * 0.45}px` }, ((t && t.name) || '?').slice(0, 1));
+}
 const gameTitle = () => 'משחק משפחת ' + FAM;
 async function keepAwake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
@@ -715,6 +735,7 @@ async function startHost() {
     if (!H.code) H.code = String(Math.floor(1000 + Math.random() * 9000));
     await db.remove(G(H.code));
     await claimHost();
+    await db.set(G(H.code) + '/presets', presets());
   } catch (e) { console.warn(e); return hostError('rules'); }
   setInterval(() => { if (connected) DBX.update(G(H.code) + '/host', { at: Date.now() }).catch(() => {}); }, 20000);
   db.onChild(G(H.code) + '/in', (key, m) => { DBX.remove(G(H.code) + '/in/' + key); try { hostOnData(m && m.cid, m); } catch (err) { console.error(err); } });
@@ -783,18 +804,19 @@ function refresh() { if (H.phase === 'lobby') H.view && H.view(); updateCounts()
 function hostOnData(conn, m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'hello') {
-    let t = m.teamId && H.teams.get(m.teamId);
-    const nm = String(m.name || '').trim().slice(0, 24);
+    const pr = m.preset ? presets().find(p => p.id === m.preset) : null;
+    let t = (pr && H.teams.get(pr.id)) || (m.teamId && H.teams.get(m.teamId));
+    const nm = pr ? pr.name : String(m.name || '').trim().slice(0, 24);
     if (!t && nm) t = allTeams().find(x => normName(x.name) === normName(nm)); // rejoin from a new phone by the same name
     if (!t) {
-      t = { id: uid(), name: nm || 'זוג', score: 0, rt: 0, rn: 0, color: TEAMCOL[H.order.length % TEAMCOL.length] };
+      t = { id: pr ? pr.id : uid(), name: nm || 'זוג', img: pr ? pr.img : null, score: 0, rt: 0, rn: 0, color: TEAMCOL[H.order.length % TEAMCOL.length] };
       H.teams.set(t.id, t); H.order.push(t.id);
       SFX.join(); if (H.phase === 'lobby') say(t.name + ' הצטרפו למשחק!');
     } else if (!t.online && H.phase !== 'lobby') say(t.name + ' חזרו למשחק!');
     if (!conn) return;
     t.cid = conn; t.online = true;
     DBX.remove(G(H.code) + '/to/' + conn);
-    send(t, { t: 'welcome', teamId: t.id, name: t.name, color: t.color, fam: FAM });
+    send(t, { t: 'welcome', teamId: t.id, name: t.name, color: t.color, img: t.img || null, fam: FAM });
     send(t, H.lastMsg ? personalize(H.lastMsg, t) : { t: 'wait', text: 'אתם בפנים! 🎉 מחכים שכולם יצטרפו...' });
     refresh(); return;
   }
@@ -903,7 +925,7 @@ function updateCounts() {
   const map = { task: H.subs, guess: H.guesses, vote: H.votes, build: H.builds, quiz: H.answers, match: H.matches }[H.phase];
   if (!map) return;
   // shows only WHO answered, never whether they were right; the owner appears like everyone else
-  box.replaceChildren(...allTeams().map(t => h('span', { class: 'chip' + (map.has(t.id) ? ' ok' : '') + (t.online ? '' : ' off'), style: '--tc:' + t.color }, (map.has(t.id) ? '✋ ' : '⏳ ') + t.name)));
+  box.replaceChildren(...allTeams().map(t => { const d = map.has(t.id); return h('span', { class: 'pchip' + (d ? ' ok' : ' gray'), style: '--tc:' + t.color }, avatar(t, 78), h('div', {}, (d ? '✋ ' : '') + t.name)); }));
 }
 function topBar() {
   const r = H.round && H.ri < H.plan.length ? `סיבוב ${H.ri + 1} מתוך ${H.plan.length}` : gameTitle();
@@ -942,7 +964,7 @@ function viewLobby() {
         location.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? h('p', { style: 'color:#ff9bb0' }, '⚠️ המסך לא פתוח מאתר אינטרנט מאובטח, ולכן הברקוד לא יעבוד בטלפונים.') : null,
         qr, h('div', { class: 'code' }, H.code), h('div', { class: 'small' }, joinUrl()),
         h('h3', {}, `הצטרפו (${teams.length})`),
-        h('div', { class: 'chips' }, teams.length ? teams.map(t => h('span', { class: 'chip on popin' + (t.online ? '' : ' off'), style: '--tc:' + t.color }, t.name)) : h('p', {}, 'מחכים לזוג הראשון...')),
+        lobbyTeams(), h('p', { class: 'small' }, 'לחצו על תמונה כדי לשנות את השם של הזוג'),
         h('p', { class: 'small', id: 'narstatus' }, narStatus()),
         gemBox(),
         h('button', { class: 'ghost tiny', onclick: () => say('בדיקה, בדיקה. שומעים אותי?') }, 'בדיקת קריין')),
@@ -950,6 +972,22 @@ function viewLobby() {
         h('div', { style: 'margin-top:16px' }, h('button', { onclick: startGame, disabled: teams.length < 2 }, teams.length < 2 ? 'צריך לפחות 2 זוגות' : 'יאללה, מתחילים! ▶')))
     )));
   try { new QRCode(qr, { text: joinUrl(), width: 220, height: 220 }); } catch { qr.textContent = joinUrl(); }
+}
+function lobbyTeams() {
+  const ps = presets(), extra = allTeams().filter(t => !ps.find(p => p.id === t.id));
+  return h('div', { class: 'chips' },
+    ps.map(p => { const t = H.teams.get(p.id), on = t && t.online;
+      return h('span', { class: 'pchip' + (on ? ' ok' : ' gray'), style: '--tc:' + (t ? t.color : '#888') + ';cursor:pointer', onclick: () => renamePreset(p) },
+        avatar({ img: p.img, color: t ? t.color : '#888' }, 76), h('div', {}, (on ? '✅ ' : '') + p.name)); }),
+    extra.map(t => h('span', { class: 'pchip ok', style: '--tc:' + t.color }, avatar(t, 76), h('div', {}, t.name))));
+}
+function renamePreset(p) {
+  const n = prompt('השם של הזוג הזה (יוצג במשחק והקריין יקרא אותו):', p.name);
+  if (!n || !n.trim()) return;
+  const nm = store.get(PREFIX + 'names') || {}; nm[p.id] = n.trim().slice(0, 24); store.set(PREFIX + 'names', nm);
+  const t = H.teams.get(p.id); if (t) t.name = nm[p.id];
+  DBX && DBX.set(G(H.code) + '/presets', presets());
+  H.view && H.view();
 }
 function gemBox() {
   const inp = h('input', { type: 'password', value: GEMKEY, placeholder: 'מפתח API של Gemini', style: 'font-size:16px;padding:10px', autocomplete: 'off' });
@@ -1056,7 +1094,7 @@ function nextItem() {
   H.guesses = new Map(); H.phase = 'guess'; nextDrama();
   H.total = H.round.R.guessSec * 1000; H.itemStart = Date.now(); H.deadline = H.itemStart + H.total;
   broadcast({ t: 'guess', owner: it.owner, bonus: H.bonusNow, title: `${H.round.R.title} — ${H.ii + 1}/${H.items.length}`,
-    options: H.order.map(id => ({ id, name: tname(id) })), _deadline: H.deadline });
+    options: H.order.map(id => ({ id, name: tname(id), img: (H.teams.get(id) || {}).img || null })), _deadline: H.deadline });
   viewItem(it);
   if (H.bonusNow) SFX.bonus();
   // if the owner does not tap, mark them as "answered" after a few seconds so nobody can tell
@@ -1221,9 +1259,9 @@ function revealItem() {
   else { original = h('button', { class: 'ghost', onclick: () => playVoice(it, true) }, '🔊 הקול האמיתי'); setTimeout(() => playVoice(it, true), 1800); }
   const last = H.ii + 1 >= H.items.length;
   const right = rows.filter(r => r.ok);
-  show(h('div', { class: 'center' }, topBar(), h('h2', {}, 'זה היה...'), h('h1', { class: 'popin', style: 'color:' + owner.color }, owner.name + '!'), original,
+  show(h('div', { class: 'center' }, topBar(), h('h2', {}, 'זה היה...'), avatar(owner, 130, 'popin'), h('h1', { class: 'popin', style: 'color:' + owner.color }, owner.name + '!'), original,
     h('ul', { class: 'res' },
-      rows.map(r => h('li', {}, h('span', {}, h('span', { class: 'dot', style: 'background:' + r.t.color }), ' ', (r.ok ? '✅ ' : '❌ ') + r.t.name + (r.ok ? ' (' + secs(r.ms) + ' שנ׳)' : '')), h('b', {}, r.ok ? '+' + r.pts : '0'))),
+      rows.map(r => h('li', {}, h('span', {}, avatar(r.t, 36), ' ', (r.ok ? '✅ ' : '❌ ') + r.t.name + (r.ok ? ' (' + secs(r.ms) + ' שנ׳)' : '')), h('b', {}, r.ok ? '+' + r.pts : '0'))),
       wrong ? h('li', {}, h('span', {}, `🕵️ ${wrong} זוגות לא זיהו את ${owner.name}`), h('b', {}, '')) : null),
     h('div', { class: 'flex' }, h('button', { onclick: nextItem }, last ? 'לטבלת הניקוד ←' : 'הבא ←'), h('button', { class: 'ghost', onclick: skip }, '⏭️ דלגו'))));
   SFX.reveal();
@@ -1276,7 +1314,7 @@ async function endQuiz() {
   const last = H.qi + 1 >= H.quizQs.length;
   show(h('div', { class: 'center' }, topBar(), h('div', { class: 'quote', style: 'padding:16px;font-size:30px' }, Q.q), quizGrid(Q, true),
     right.length ? h('div', { class: 'award popin' }, '⚡ הכי מהירים: ' + right[0].t.name + ' · ', h('span', { class: 'ltr' }, secs(right[0].ms)), ' שנ׳') : null,
-    h('ul', { class: 'res' }, rows.map(r => h('li', {}, h('span', {}, h('span', { class: 'dot', style: 'background:' + r.t.color }), ' ', (r.ok ? '✅ ' : '❌ ') + r.t.name + ' (' + secs(r.ms) + ' שנ׳)'), h('b', {}, r.ok ? '+' + r.pts : '0')))),
+    h('ul', { class: 'res' }, rows.map(r => h('li', {}, h('span', {}, avatar(r.t, 36), ' ', (r.ok ? '✅ ' : '❌ ') + r.t.name + ' (' + secs(r.ms) + ' שנ׳)'), h('b', {}, r.ok ? '+' + r.pts : '0')))),
     h('div', { class: 'flex' }, h('button', { onclick: nextQuiz }, last ? 'לטבלת הניקוד ←' : 'הבא ←'), h('button', { class: 'ghost', onclick: skip }, '⏭️ דלגו'))));
   SFX.reveal();
   say('התשובה הנכונה: ' + Q.options[Q.c] + '. ' + (right.length ? 'הכי מהירים: ' + right[0].t.name + '!' : 'אף אחד לא צדק!'));
@@ -1335,7 +1373,7 @@ async function endMatch() {
   H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀' };
   show(h('div', { class: 'center', style: 'max-width:1100px' }, topBar(), h('h1', {}, 'ימי הולדת 🎂'),
     win ? h('div', { class: 'award popin' }, '🏆 הכי מהירים: ' + win.t.name + ' · ', h('span', { class: 'ltr' }, secs(win.ms)), ' שנ׳') : h('h2', {}, 'אף זוג לא חיבר הכול נכון 😅'),
-    h('ul', { class: 'res' }, rows.map((r, i) => h('li', {}, h('span', {}, h('span', { class: 'dot', style: 'background:' + r.t.color }), ' ', (i + 1) + '. ' + r.t.name + ' — ' + r.correct + '/' + r.n + ' ' + (r.all ? '✅' : '') + ' (' + secs(r.ms) + ' שנ׳)'), h('b', {}, '+' + r.pts)))),
+    h('ul', { class: 'res' }, rows.map((r, i) => h('li', {}, h('span', {}, avatar(r.t, 36), ' ', (i + 1) + '. ' + r.t.name + ' — ' + r.correct + '/' + r.n + ' ' + (r.all ? '✅' : '') + ' (' + secs(r.ms) + ' שנ׳)'), h('b', {}, '+' + r.pts)))),
     h('h3', {}, 'כל התאריכים'), h('div', { class: 'dates' }, H.entries.map(e => h('span', {}, e.label + ': ' + e.date))),
     h('button', { onclick: showBoard }, 'לטבלת הניקוד ←')));
   SFX.reveal();
@@ -1429,7 +1467,7 @@ function nextVote() {
   const q = 'מי הכי סביר ש' + H.voteQs[H.vi].replace(/^\.\.\./, '');
   H.votes = new Map(); H.phase = 'vote'; H.voteQ = q; nextDrama();
   H.total = H.round.R.guessSec * 1000; H.deadline = Date.now() + H.total;
-  broadcast({ t: 'vote', q, options: H.order.map(id => ({ id, name: tname(id) })), _deadline: H.deadline });
+  broadcast({ t: 'vote', q, options: H.order.map(id => ({ id, name: tname(id), img: (H.teams.get(id) || {}).img || null })), _deadline: H.deadline });
   show(h('div', { class: 'center' }, topBar(), h('h1', {}, H.round.R.title), h('h3', {}, `שאלה ${H.vi + 1} מתוך ${H.voteQs.length}`), h('div', { class: 'quote popin' }, q + '?'), ...timerEls(), h('div', { class: 'chips', id: 'done' })));
   updateCounts(); updateTimer(); say(q + '?');
   startTick(() => {
@@ -1478,7 +1516,7 @@ function showBoard() {
   list.forEach((t, i) => send(t, { t: 'wait', text: `אתם במקום ${i + 1} עם ${t.score} נקודות`, big: i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '💪' }));
   const last = H.ri + 1 >= H.plan.length, fz = fastest();
   show(h('div', { class: 'center' }, topBar(), h('h1', {}, '🏆 טבלת הניקוד'),
-    h('div', { class: 'board' }, list.map((t, i) => h('div', { class: 'row' }, h('span', { class: 'nm' }, (i + 1) + '. ' + t.name),
+    h('div', { class: 'board' }, list.map((t, i) => h('div', { class: 'row' }, h('span', { class: 'nm' }, avatar(t, 34), ' ', (i + 1) + '. ' + t.name),
       h('span', { class: 'b' }, h('i', { 'data-w': (100 * t.score / max) + '%', style: 'background:linear-gradient(90deg,' + t.color + ',#ffd84d)' })), h('span', { class: 'sc' }, t.score)))),
     fz ? h('p', {}, '⚡ הכי מהירים עד עכשיו: ' + fz.t.name + ' (ממוצע ', h('span', { class: 'ltr' }, secs(fz.avg)), ' שנ׳)') : null,
     h('button', { onclick: nextRound }, last ? 'לתוצאות הסופיות 🏁' : 'לסיבוב הבא ▶')));
@@ -1498,7 +1536,7 @@ async function finalScreen() {
   SFX.drumroll(2.8); await sleep(2800);
   list.forEach((t, i) => send(t, { t: 'end', rank: i + 1, total: t.score, winner: list[0].name, fastest: !!(fz && fz.t.id === t.id) }));
   H.lastMsg = { t: 'wait', text: 'המשחק נגמר! 🎉 המנצחים: ' + list[0].name };
-  const pod = (t, cls, medal) => t ? h('div', { class: cls + ' popin' }, h('div', { style: 'font-size:48px' }, medal), h('b', {}, t.name), h('div', {}, t.score)) : h('div', { style: 'visibility:hidden' });
+  const pod = (t, cls, medal) => t ? h('div', { class: cls + ' popin' }, avatar(t, 90), h('div', { style: 'font-size:40px' }, medal), h('b', {}, t.name), h('div', {}, t.score)) : h('div', { style: 'visibility:hidden' });
   show(h('div', { class: 'center' }, topBar(), h('div', { class: 'huge' }, '🎉🕎🎉'), h('h1', { class: 'popin' }, 'המנצחים: ' + list[0].name + '!'),
     h('div', { class: 'podium' }, pod(list[1], 'p2', '🥈'), pod(list[0], 'p1', '🥇'), pod(list[2], 'p3', '🥉')),
     fz ? h('div', { class: 'award popin' }, '⚡ פרס המהירות: ' + fz.t.name + ' · ממוצע ', h('span', { class: 'ltr' }, secs(fz.avg)), ' שנ׳ לתשובה') : null,
@@ -1519,18 +1557,29 @@ const P = { cid: null, listening: false, welcomed: false, online: false, lostHos
 function startPlayer(code) {
   P.code = code; keepAwake();
   const saved = store.get(PREFIX + 'p' + code);
-  if (saved && saved.teamId) { P.teamId = saved.teamId; P.name = saved.name; connectPlayer(); }
+  if (saved && saved.teamId) { P.teamId = saved.teamId; P.name = saved.name; P.preset = saved.preset || null; P.img = saved.img || null; connectPlayer(); }
   else showJoin();
 }
-function showJoin() {
+async function showJoin() {
+  show(h('div', { class: 'center' }, h('div', { class: 'huge popin' }, '🕎'), h('h2', {}, 'טוען...')));
+  let list = null;
+  try { const db = await dbInit(); list = await Promise.race([db.get(G(P.code) + '/presets'), sleep(8000).then(() => null)]); } catch {}
+  list = list ? Object.values(list) : [];
+  if (!list.length) return showNameJoin();
+  const pickP = p => { P.preset = p.id; P.name = p.name; P.img = p.img; connectPlayer(); };
+  show(h('div', { class: 'center' }, h('h1', {}, gameTitle()), h('h2', {}, 'מי אתם? לחצו על התמונה שלכם'),
+    h('div', { class: 'pgrid' }, list.map(p => h('button', { class: 'pcard', onclick: () => pickP(p) }, h('img', { src: p.img }), h('span', {}, p.name)))),
+    h('button', { class: 'ghost tiny', onclick: showNameJoin }, 'לא מוצאים את עצמכם? הצטרפות עם שם')));
+}
+function showNameJoin() {
   const inp = h('input', { placeholder: 'למשל: יוסי ומירי', maxlength: 24 });
-  const go = () => { const n = inp.value.trim(); if (!n) return inp.focus(); P.name = n; connectPlayer(); };
+  const go = () => { const n = inp.value.trim(); if (!n) return inp.focus(); P.preset = null; P.name = n; connectPlayer(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   show(h('div', { class: 'center' }, h('div', { class: 'huge popin' }, '🕎'), h('h1', {}, gameTitle()), h('h2', {}, 'איך קוראים לזוג שלכם?'),
     h('p', {}, 'נפלתם באמצע? כתבו בדיוק את אותו שם, והניקוד שלכם יחזור'),
     h('div', { class: 'big-btns' }, inp, h('button', { onclick: go }, 'הצטרפו! 🎉'))));
 }
-function pHeader() { return h('div', { class: 'top' }, h('span', {}, P.color ? h('span', { class: 'dot', style: 'background:' + P.color }) : null, ' ', P.name || ''), h('span', {}, '🕎 ' + gameTitle())); }
+function pHeader() { return h('div', { class: 'top' }, h('span', {}, P.img || P.color ? avatar({ img: P.img, color: P.color, name: P.name }, 34) : null, ' ', P.name || ''), h('span', {}, '🕎 ' + gameTitle())); }
 function pShow(...n) { clearInterval(P.tick); show(pHeader(), h('div', { class: 'center' }, ...n)); }
 function buzz(ms = 80) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
 async function connectPlayer() {
@@ -1545,7 +1594,7 @@ async function connectPlayer() {
     db.onChild(G(P.code) + '/to/' + P.cid, (k, m) => { DBX.remove(G(P.code) + '/to/' + P.cid + '/' + k); try { playerOnData(m); } catch (e) { console.error(e); } });
     db.onValue(G(P.code) + '/host', v => {
       if (!v) { P.lostHost = true; if (P.welcomed) pShow(h('div', { class: 'huge' }, '📺'), h('h2', {}, 'המסך הראשי התנתק... מחכים שיחזור 🔄')); }
-      else if (P.lostHost) { P.lostHost = false; psend({ t: 'hello', teamId: P.teamId, name: P.name }); }
+      else if (P.lostHost) { P.lostHost = false; psend({ t: 'hello', teamId: P.teamId, name: P.name, preset: P.preset || null }); }
     });
   }
   const host = await db.get(G(P.code) + '/host').catch(() => null);
@@ -1555,7 +1604,7 @@ async function connectPlayer() {
       h('button', { class: 'ghost', onclick: () => { store.set(PREFIX + 'p' + P.code, null); location.href = location.pathname; } }, 'קוד אחר'));
     return; // the host listener above re-sends hello as soon as the main screen appears
   }
-  psend({ t: 'hello', teamId: P.teamId, name: P.name });
+  psend({ t: 'hello', teamId: P.teamId, name: P.name, preset: P.preset || null });
 }
 // if nothing connects within 12 seconds, explain why (usually a filtered network)
 function watchConnect() {
@@ -1572,7 +1621,7 @@ function psend(m) { if (!DBX || !P.code) return false; DBX.push(G(P.code) + '/in
 
 function playerOnData(m) {
   switch (m.t) {
-    case 'welcome': clearTimeout(P.watch); P.welcomed = true; P.teamId = m.teamId; P.name = m.name; P.color = m.color; if (m.fam) { FAM = m.fam; document.title = gameTitle(); } store.set(PREFIX + 'p' + P.code, { teamId: m.teamId, name: m.name }); break;
+    case 'welcome': clearTimeout(P.watch); P.welcomed = true; P.teamId = m.teamId; P.name = m.name; P.color = m.color; P.img = m.img || P.img; if (m.fam) { FAM = m.fam; document.title = gameTitle(); } store.set(PREFIX + 'p' + P.code, { teamId: m.teamId, name: m.name, preset: P.preset || null, img: P.img || null }); break;
     case 'time': P.end = Date.now() + m.sec * 1000; break;
     case 'wait': stopRec(); pShow(h('div', { class: 'huge popin' }, m.big || '⏳'), h('h2', {}, m.text)); break;
     case 'task': buzz(); showTaskP(m); break;
@@ -1708,7 +1757,7 @@ function drawTask(head) {
 }
 
 /* ---------- player answering ---------- */
-function teamBtn(o, onclick) { return h('button', { style: 'background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.05)),#5b3fd1', onclick }, o.name); }
+function teamBtn(o, onclick) { return o.img ? h('button', { class: 'imgbtn', style: 'background:#5b3fd1', onclick }, h('img', { src: o.img }), h('span', {}, o.name)) : h('button', { style: 'background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.05)),#5b3fd1', onclick }, o.name); }
 function showGuessP(m) {
   stopRec();
   // the owner sees exactly the same screen, so nobody looking at the phones can tell
