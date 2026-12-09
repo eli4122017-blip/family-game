@@ -95,6 +95,7 @@
   .flex{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
   .cap{position:fixed;top:10px;left:50%;transform:translateX(-50%) translateY(-180%);background:rgba(20,10,60,.92);border:2px solid var(--gold);color:#fff;padding:12px 22px;border-radius:20px;font-size:clamp(18px,2.4vw,28px);max-width:92vw;transition:transform .35s;z-index:9;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
   .cap.show{transform:translateX(-50%) translateY(0)}
+  #nextbtn{position:fixed;bottom:14px;right:14px;z-index:8;display:none;font-size:22px;padding:14px 22px}
   #corner{position:fixed;bottom:12px;left:12px;z-index:8;background:#fff;color:#1a1440;border-radius:16px;padding:8px;text-align:center;font-size:13px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none}
   #corner .cq{width:86px;height:86px;margin:auto}
   #corner .cq img,#corner .cq canvas{width:86px !important;height:86px !important}
@@ -126,6 +127,7 @@
 <div id="fx"></div>
 <div id="app"></div>
 <div id="cap" class="cap"></div>
+<button id="nextbtn">⏭️ לשלב הבא</button>
 <div id="corner"><div class="cq" id="cq"></div>הצטרפות / חזרה<b id="ccode"></b></div>
 <script>
 "use strict";
@@ -911,11 +913,21 @@ function topBar() {
       h('button', { class: 'ghost tiny', title: 'קריין', onclick: e => { NAR.on = !NAR.on; if (!NAR.on) try { speechSynthesis.cancel(); } catch {} e.target.textContent = NAR.on ? '🎙️' : '🤐'; } }, NAR.on ? '🎙️' : '🤐'),
       h('span', {}, 'קוד: ' + H.code)));
 }
+// one "next stage" button that is always on screen during the game
+function setNext(fn) {
+  H.nextFn = fn || null;
+  const b = $('#nextbtn'); if (b) b.style.display = H.nextFn ? 'block' : 'none';
+}
+function waitOrSkip(ms) {
+  return new Promise(r => { const t = setTimeout(done, ms); function done() { clearTimeout(t); r(); } setNext(done); });
+}
+let nextLock = 0;
+document.addEventListener('DOMContentLoaded', () => {});
 function bonusBanner() { return H.bonusNow ? h('div', { class: 'bonus' }, '⭐ שאלת בונוס! ' + PTS.bonus + ' נקודות ⭐') : null; }
 
 /* ---------- lobby ---------- */
 function viewLobby() {
-  cornerVisible(false);
+  cornerVisible(false); setNext(null);
   const qr = h('div', { id: 'qr' });
   const checks = ROUND_ORDER.map(k => h('label', {}, h('input', { type: 'checkbox', value: k, checked: !H.planPick || H.planPick.includes(k), onchange: savePick }),
     h('span', {}, h('b', {}, ROUNDS[k].title), ' — ', ROUNDS[k].desc)));
@@ -973,10 +985,11 @@ function nextRound() {
   const go = () => R.mode === 'vote' ? startVoteRound() : R.mode === 'quiz' ? startQuiz() : startTask();
   show(h('div', { class: 'center' }, topBar(), h('div', { class: 'huge popin' }, R.title.split(' ').pop()), h('h1', {}, R.title), h('h2', {}, R.desc),
     h('div', { class: 'flex' }, h('button', { onclick: go }, 'התחילו ▶'), h('button', { class: 'ghost', onclick: skip }, '⏭️ דלגו על הסיבוב'))));
+  setNext(go);
   say(R.intro);
 }
 function startTask() {
-  const R = H.round.R;
+  const R = H.round.R; setNext(endTask);
   H.subs = new Map(); H.phase = 'task'; setTrack(H.ri % 2 ? 'task2' : 'task');
   H.total = R.seconds * 1000; H.deadline = Date.now() + H.total;
   broadcast({ t: 'task', kind: R.kind, capture: R.capture, prompt: H.round.prompt, title: R.title, _deadline: H.deadline });
@@ -990,7 +1003,7 @@ function startTask() {
 }
 async function endTask() {
   if (H.phase !== 'task') return;
-  stopTick(); H.phase = 'processing'; setTrack(null); SFX.whoosh();
+  stopTick(); H.phase = 'processing'; setTrack(null); SFX.whoosh(); setNext(null);
   broadcast({ t: 'wait', text: 'המסך מערבב... 🌀 תסתכלו על המסך', big: '🌀' });
   show(h('div', { class: 'center' }, h('div', { class: 'huge speaker' }, '🌀'), h('h2', {}, 'מערבב ומכין את כל התשובות...')));
   say(pick(['רגע... אני מערבב הכול.', 'שנייה, אני מכין משהו מיוחד...', 'עכשיו מתחיל הכיף.']));
@@ -1028,6 +1041,7 @@ async function endTask() {
   H.ii = -1; nextItem();
 }
 function noAnswers() {
+  setNext(showBoard);
   show(h('div', { class: 'center' }, h('h2', {}, 'לא התקבלו מספיק תשובות בסיבוב הזה 🤷'), h('button', { onclick: showBoard }, 'לטבלה ←')));
 }
 
@@ -1036,6 +1050,7 @@ function nextItem() {
   stopTick();
   H.ii++;
   if (H.ii >= H.items.length) return showBoard();
+  setNext(endGuess);
   const it = H.items[H.ii];
   H.bonusNow = H.items.length >= 2 && H.ii === H.items.length - 1;
   H.guesses = new Map(); H.phase = 'guess'; nextDrama();
@@ -1160,7 +1175,7 @@ async function suspenseScreen(title, line, sec) {
   setTrack(null);
   show(h('div', { class: 'center' }, topBar(), h('div', { class: 'huge speaker' }, '🥁'), h('h1', {}, title), h('h2', {}, line || '')));
   say(title + ' ' + (line || ''));
-  await SFX.drumroll(sec);
+  SFX.drumroll(sec); await waitOrSkip(sec * 1000);
 }
 async function endGuess() {
   if (H.phase !== 'guess') return;
@@ -1172,7 +1187,7 @@ async function endGuess() {
   revealItem();
 }
 function revealItem() {
-  H.phase = 'reveal';
+  H.phase = 'reveal'; setNext(nextItem);
   const it = H.items[H.ii], owner = H.teams.get(it.owner);
   const worth = H.bonusNow ? PTS.bonus : PTS.correct;
   const rows = []; let wrong = 0;
@@ -1228,6 +1243,7 @@ function nextQuiz() {
   stopTick();
   H.qi++;
   if (H.qi >= H.quizQs.length) return showBoard();
+  setNext(endQuiz);
   const Q = H.quizQs[H.qi];
   H.bonusNow = H.qi === 3 || H.qi === 7;
   H.answers = new Map(); H.phase = 'quiz'; nextDrama();
@@ -1245,7 +1261,7 @@ async function endQuiz() {
   if (H.phase !== 'quiz') return;
   stopTick(); H.phase = 'suspense';
   await suspenseScreen('התשובה הנכונה...', '', 1.2);
-  H.phase = 'reveal';
+  H.phase = 'reveal'; setNext(nextQuiz);
   const Q = H.quizQs[H.qi], rows = [], worth = H.bonusNow ? PTS.bonus : PTS.correct;
   for (const t of onlineTeams()) {
     const a = H.answers.get(t.id);
@@ -1277,7 +1293,7 @@ function prepareMatch(subs) {
   }
   const owners = new Set(H.entries.map(e => e.owner));
   if (H.entries.length < 3 || owners.size < 2) { say('לא היו מספיק תאריכים לסיבוב הזה.'); return noAnswers(); }
-  H.mpuzzles = new Map(); H.matches = new Map(); H.phase = 'match'; nextDrama();
+  H.mpuzzles = new Map(); H.matches = new Map(); H.phase = 'match'; nextDrama(); setNext(endMatch);
   H.total = H.round.R.guessSec * 1000; H.itemStart = Date.now(); H.deadline = H.itemStart + H.total;
   broadcast({ t: 'match', title: H.round.R.title, _deadline: H.deadline });
   show(h('div', { class: 'center' }, topBar(), h('h1', {}, 'ימי הולדת 🎂'), h('h2', {}, 'חברו בטלפון כל שם לתאריך שלו. מי שמסיים הכול נכון הכי מהר מקבל בונוס!'),
@@ -1298,7 +1314,7 @@ async function endMatch() {
   if (H.phase !== 'match') return;
   stopTick(); H.phase = 'suspense';
   await suspenseScreen('מי חיבר הכי מהר?', '', 2);
-  H.phase = 'reveal';
+  H.phase = 'reveal'; setNext(showBoard);
   const rows = [];
   for (const t of allTeams()) {
     const p = H.mpuzzles.get(t.id), sub = H.matches.get(t.id);
@@ -1336,13 +1352,14 @@ async function prepareBuild(subs) {
     for (const pts of faces) H.pool.push({ owner: s.owner, parts: faceParts(s.img, pts) });
   }
   if (H.pool.length < 2) {
+    setNext(showBoard);
     show(h('div', { class: 'center' }, h('h2', {}, ok ? 'לא זוהו מספיק פרצופים 😅' : 'זיהוי הפרצופים לא נטען (צריך אינטרנט)'), h('p', {}, 'נסו לצלם עם יותר אור, פנים ישר למצלמה'),
       h('button', { onclick: showBoard }, 'לטבלה ←')));
     say('אופס, לא הצלחתי לזהות מספיק פרצופים.');
     return;
   }
   for (const f of H.pool) { f.imgs = {}; for (const ty of ['eyes', 'nose', 'mouth']) f.imgs[ty] = await loadImg(f.parts[ty]); }
-  H.puzzles = new Map(); H.builds = new Map(); H.phase = 'build'; nextDrama();
+  H.puzzles = new Map(); H.builds = new Map(); H.phase = 'build'; nextDrama(); setNext(endBuild);
   H.total = H.round.R.guessSec * 1000; H.itemStart = Date.now(); H.deadline = H.itemStart + H.total;
   broadcast({ t: 'build', title: H.round.R.title, _deadline: H.deadline });
   const teaser = h('div', { class: 'facegrid' }, shuffle(H.pool).slice(0, 8).map(f => h('img', { src: f.parts[pick(['eyes', 'nose', 'mouth'])], style: 'height:70px;border-radius:12px;border:3px solid #ffd84d' })));
@@ -1380,7 +1397,7 @@ async function endBuild() {
   if (H.phase !== 'build') return;
   stopTick(); H.phase = 'suspense';
   await suspenseScreen('בואו נראה מה בניתם...', '', 2);
-  H.phase = 'reveal';
+  H.phase = 'reveal'; setNext(showBoard);
   const cards = []; let okCount = 0;
   for (const t of allTeams()) {
     const b = H.builds.get(t.id);
@@ -1408,6 +1425,7 @@ function nextVote() {
   stopTick();
   H.vi++;
   if (H.vi >= H.voteQs.length) return showBoard();
+  setNext(endVote);
   const q = 'מי הכי סביר ש' + H.voteQs[H.vi].replace(/^\.\.\./, '');
   H.votes = new Map(); H.phase = 'vote'; H.voteQ = q; nextDrama();
   H.total = H.round.R.guessSec * 1000; H.deadline = Date.now() + H.total;
@@ -1423,7 +1441,7 @@ async function endVote() {
   if (H.phase !== 'vote') return;
   stopTick(); H.phase = 'suspense';
   await suspenseScreen('המשפחה החליטה...', '', 1.6);
-  H.phase = 'reveal';
+  H.phase = 'reveal'; setNext(nextVote);
   const counts = new Map();
   for (const p of H.votes.values()) counts.set(p, (counts.get(p) || 0) + 1);
   const max = Math.max(0, ...counts.values());
@@ -1454,7 +1472,7 @@ function fastest() {
   return c[0] ? { t: c[0], avg: c[0].rt / c[0].rn } : null;
 }
 function showBoard() {
-  stopTick(); H.phase = 'board'; H.bonusNow = false; setTrack('board');
+  stopTick(); H.phase = 'board'; H.bonusNow = false; setTrack('board'); setNext(nextRound);
   const list = ranked(), max = Math.max(1, ...list.map(t => t.score));
   H.lastMsg = { t: 'wait', text: 'תסתכלו על המסך 👀 טבלת הניקוד' };
   list.forEach((t, i) => send(t, { t: 'wait', text: `אתם במקום ${i + 1} עם ${t.score} נקודות`, big: i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '💪' }));
@@ -1473,11 +1491,11 @@ function showBoard() {
   }
 }
 async function finalScreen() {
-  stopTick(); H.phase = 'end'; setTrack(null); cornerVisible(false);
+  stopTick(); H.phase = 'end'; setTrack(null); cornerVisible(false); setNext(null);
   const list = ranked(), fz = fastest();
   show(h('div', { class: 'center' }, h('div', { class: 'huge speaker' }, '🥁'), h('h1', {}, 'והמנצחים הם...')));
   say('והמנצחים ב' + gameTitle() + ' הם...');
-  await SFX.drumroll(2.8);
+  SFX.drumroll(2.8); await sleep(2800);
   list.forEach((t, i) => send(t, { t: 'end', rank: i + 1, total: t.score, winner: list[0].name, fastest: !!(fz && fz.t.id === t.id) }));
   H.lastMsg = { t: 'wait', text: 'המשחק נגמר! 🎉 המנצחים: ' + list[0].name };
   const pod = (t, cls, medal) => t ? h('div', { class: cls + ' popin' }, h('div', { style: 'font-size:48px' }, medal), h('b', {}, t.name), h('div', {}, t.score)) : h('div', { style: 'visibility:hidden' });
@@ -1778,6 +1796,11 @@ function showResultP(m) {
 }
 
 /* ===================== start ===================== */
+$('#nextbtn').addEventListener('click', () => {
+  if (Date.now() - nextLock < 900 || !H.nextFn) return; nextLock = Date.now();
+  try { currentVoice && currentVoice.stop(); } catch {}
+  const fn = H.nextFn; setNext(null); fn();
+});
 document.title = gameTitle();
 const params = new URLSearchParams(location.search);
 if (params.get('join')) startPlayer(params.get('join').replace(/\D/g, ''));
