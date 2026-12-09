@@ -630,6 +630,42 @@ const clean = o => JSON.parse(JSON.stringify(o));
 function dataUrlToBuf(d) { const b = atob(String(d || '').split(',')[1] || ''); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 function blobToDataURL(blob) { return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); }
 
+/* ===================== Gemini: turn selfies into realistic Maccabee scenes (optional, paid per image) ===================== */
+let GEMKEY = store.get(PREFIX + 'gemkey') || '';
+const GEM_MODEL = 'gemini-2.5-flash-image';
+const GEM_URL = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEM_MODEL;
+const MACCABEE_PROMPT = 'Transform this photo into a realistic, cinematic photograph set in ancient Judea during the Maccabean revolt (around 165 BCE). ' +
+  'Keep every person exactly as they are: the same faces, expressions, ages, glasses, skin and identity, the same number of people and the same poses and arrangement. ' +
+  'Dress the men as Maccabean warriors: leather and bronze armor, leather bracers, a simple dark head wrap. ' +
+  'Dress the women in modest ancient Judean clothing: a long-sleeved linen tunic, a woolen cloak and a cloth head wrap that fully covers the hair. ' +
+  'Dress babies and children in simple cream linen wraps. ' +
+  'Background: a Maccabean camp beside ancient stone walls in the Judean hills, tents, olive trees, a small campfire, round shields and spears. ' +
+  'Warm golden late-afternoon light, natural skin, photorealistic, high detail. No text, no modern objects.';
+async function gemMaccabee(dataUrl) {
+  if (window.GEMINI_MOCK) return window.GEMINI_MOCK(dataUrl);
+  if (!GEMKEY || !dataUrl) return null;
+  const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const mime = (String(dataUrl).match(/^data:([^;]+);/) || [])[1] || 'image/jpeg';
+    const r = await fetch(GEM_URL + ':generateContent', {
+      method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMKEY },
+      body: JSON.stringify({ contents: [{ parts: [{ text: MACCABEE_PROMPT }, { inlineData: { mimeType: mime, data: String(dataUrl).split(',')[1] } }] }],
+        generationConfig: { responseModalities: ['IMAGE'] } })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { H.gemErr = (j.error && j.error.message) || ('HTTP ' + r.status); return null; }
+    const part = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).find(p => p.inlineData || p.inline_data);
+    const d = part && (part.inlineData || part.inline_data);
+    if (!d) { H.gemErr = 'Gemini לא החזיר תמונה'; return null; }
+    return 'data:' + (d.mimeType || d.mime_type || 'image/png') + ';base64,' + d.data;
+  } catch (e) { H.gemErr = e && e.name === 'AbortError' ? 'Gemini לא ענה בזמן' : String(e && e.message || e); return null; }
+  finally { clearTimeout(to); }
+}
+async function gemCheck(key) {
+  try { const r = await fetch(GEM_URL, { headers: { 'x-goog-api-key': key } }); const j = await r.json().catch(() => ({})); return r.ok ? '' : ((j.error && j.error.message) || ('HTTP ' + r.status)); }
+  catch (e) { return 'אין גישה ל-Gemini מהרשת הזאת'; }
+}
+
 /* ===================== home ===================== */
 function showHome() {
   show(h('div', { class: 'center' },
@@ -896,11 +932,25 @@ function viewLobby() {
         h('h3', {}, `הצטרפו (${teams.length})`),
         h('div', { class: 'chips' }, teams.length ? teams.map(t => h('span', { class: 'chip on popin' + (t.online ? '' : ' off'), style: '--tc:' + t.color }, t.name)) : h('p', {}, 'מחכים לזוג הראשון...')),
         h('p', { class: 'small', id: 'narstatus' }, narStatus()),
+        gemBox(),
         h('button', { class: 'ghost tiny', onclick: () => say('בדיקה, בדיקה. שומעים אותי?') }, 'בדיקת קריין')),
       h('div', { class: 'card rounds' }, h('h3', {}, 'אילו סיבובים לשחק?'), checks,
         h('div', { style: 'margin-top:16px' }, h('button', { onclick: startGame, disabled: teams.length < 2 }, teams.length < 2 ? 'צריך לפחות 2 זוגות' : 'יאללה, מתחילים! ▶')))
     )));
   try { new QRCode(qr, { text: joinUrl(), width: 220, height: 220 }); } catch { qr.textContent = joinUrl(); }
+}
+function gemBox() {
+  const inp = h('input', { type: 'password', value: GEMKEY, placeholder: 'מפתח API של Gemini', style: 'font-size:16px;padding:10px', autocomplete: 'off' });
+  const st = h('p', { class: 'small' }, GEMKEY ? '🪄 המפתח שמור במחשב הזה. בסיבוב המכבים התמונות יהפכו לסצנה אמיתית.' : 'בלי מפתח, בסיבוב המכבים יופיעו תחפושות מצוירות.');
+  const save = async () => {
+    const k = inp.value.trim(); GEMKEY = k; store.set(PREFIX + 'gemkey', k);
+    if (!k) { st.textContent = 'המפתח נמחק. יופיעו תחפושות מצוירות.'; return; }
+    st.textContent = 'בודק את המפתח...';
+    const err = await gemCheck(k);
+    st.textContent = err ? '⚠️ ' + err : '✅ המפתח תקין. בסיבוב המכבים התמונות יהפכו לסצנה אמיתית.';
+  };
+  return h('div', { style: 'margin-top:12px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px' },
+    h('b', {}, '🪄 מכבים אמיתיים (Gemini)'), h('div', { class: 'flex', style: 'margin-top:6px;flex-wrap:nowrap' }, inp, h('button', { class: 'ghost tiny', onclick: save }, 'שמירה')), st);
 }
 function savePick() { const el = document.querySelectorAll('.rounds input'); if (el.length) H.planPick = [...el].filter(i => i.checked).map(i => i.value); }
 function startGame() {
@@ -950,9 +1000,21 @@ async function endTask() {
   const good = subs.filter(s => !s.failed && (s.kind !== 'text' || s.text));
   if (R.mode === 'build') return prepareBuild(good);
   if (R.mode === 'match') return prepareMatch(good);
+  if (R.show === 'costume' && (GEMKEY || window.GEMINI_MOCK)) {
+    show(h('div', { class: 'center' }, h('div', { class: 'huge speaker' }, '🪄'), h('h2', {}, 'הופך את כולם למכבים...'), h('p', {}, 'זה לוקח עד חצי דקה')));
+    say('רגע, אני הופך את כולכם למכבים...');
+    H.gemErr = '';
+    await Promise.all(good.filter(s => s.kind === 'photo').map(async s => {
+      const ai = await gemMaccabee(s.data);
+      const im = ai ? await loadImg(ai) : null;
+      if (im) { s.aiImg = im; s.aiData = ai; }
+    }));
+    const failed = good.filter(s => s.kind === 'photo' && !s.aiImg).length;
+    if (failed) { console.warn('Gemini:', H.gemErr); say(failed === good.length ? 'לא הצלחתי ליצור את התמונות, אז הלבשתי אתכם בעצמי.' : 'חלק מהתמונות לא הצליחו, אותן הלבשתי בעצמי.'); }
+  }
   for (const s of good) {
     s.effect = pick(['deep', 'chipmunk', 'robot']);
-    if (s.kind === 'photo' && R.show === 'costume') {
+    if (s.kind === 'photo' && R.show === 'costume' && !s.aiImg) {
       const faces = await detectFaces(s.img);
       const list = shuffle(Object.keys(COSTUMES));
       s.faces = faces.length ? faces.map((pts, i) => ({ g: faceGeom(pts), costume: list[i % list.length] }))
@@ -1020,7 +1082,7 @@ function fitSize(img, maxW = 760, maxH = 520) {
 }
 const small = document.createElement('canvas');
 function drawCostumeFrame(cv, it, t) {
-  const img = it.img; const [W, Hh, s] = fitSize(img);
+  const img = it.aiImg || it.img; const [W, Hh, s] = fitSize(img);
   if (cv.width !== W) { cv.width = W; cv.height = Hh; }
   const ctx = cv.getContext('2d');
   const cells = Math.round(lerp(34, 150, clamp01(t * 1.25)));
@@ -1032,7 +1094,7 @@ function drawCostumeFrame(cv, it, t) {
   for (let i = 0; i < p.length; i += 4) { p[i] = Math.min(255, Math.round(p[i] * 1.05 / lv) * lv + 8); p[i + 1] = Math.round(p[i + 1] / lv) * lv; p[i + 2] = Math.round(p[i + 2] * 0.9 / lv) * lv; }
   sctx.putImageData(d, 0, 0);
   ctx.imageSmoothingEnabled = t > 0.5; ctx.drawImage(small, 0, 0, W, Hh);
-  drawCostumes(ctx, it, s);
+  if (!it.aiImg) drawCostumes(ctx, it, s);
 }
 function drawZoom(cv, it, t) {
   const img = it.img; const [W, Hh] = fitSize(img);
@@ -1129,7 +1191,11 @@ function revealItem() {
   rows.sort((a, b) => (b.ok - a.ok) || (a.ms - b.ms));
   const S = H.round.R.show;
   let original;
-  if (it.kind === 'photo') {
+  if (it.kind === 'photo' && it.aiImg) {
+    original = h('div', { class: 'flex' },
+      h('img', { class: 'stage popin', src: it.aiData, style: 'max-height:42vh' }),
+      h('img', { class: 'stage popin', src: it.data, style: 'max-height:24vh;border-width:3px' }));
+  } else if (it.kind === 'photo') {
     const cv = h('canvas', { class: 'stage popin', style: 'max-height:40vh' });
     const [W, Hh, s] = fitSize(it.img); cv.width = W; cv.height = Hh;
     const ctx = cv.getContext('2d'); ctx.drawImage(it.img, 0, 0, W, Hh);
